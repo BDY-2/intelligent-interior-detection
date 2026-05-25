@@ -1,0 +1,14 @@
+{
+    "models": {
+        "520m": {
+            "双装饰线": {
+                "model_path": "models/best.onnx",
+                "classes": ["offset1", "standar1"],
+                "labels": {
+                    "offset1": "不合格（缝线偏移）",
+                    "standar1": "合格"
+                }
+            }
+        }
+    }
+}

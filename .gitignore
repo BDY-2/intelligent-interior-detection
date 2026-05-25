@@ -1,0 +1,26 @@
+# 模型文件
+models/
+
+# 数据集
+classified/
+offset/
+standard/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+dist/
+build/
+
+# 虚拟环境
+venv/
+.venv/
+env/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
