@@ -3,6 +3,7 @@
 import os
 import sqlite3
 import threading
+from contextlib import contextmanager
 
 
 class DatabaseManager:
@@ -105,7 +106,9 @@ class DatabaseManager:
         if not hasattr(self._local, "conn") or self._local.conn is None:
             self._local.conn = sqlite3.connect(self._db_path)
             self._local.conn.row_factory = sqlite3.Row
+            self._local.conn.execute("PRAGMA foreign_keys = ON")
             self._local.conn.execute("PRAGMA busy_timeout = 5000")
+            self._local.conn.execute("PRAGMA journal_mode = WAL")
         return self._local.conn
 
     def close(self):
@@ -175,3 +178,14 @@ class DatabaseManager:
 
     def commit(self):
         self.get_connection().commit()
+
+    @contextmanager
+    def transaction(self):
+        """Commit a write group atomically and always roll back failures."""
+        conn = self.get_connection()
+        try:
+            yield conn
+            conn.commit()
+        except Exception:
+            conn.rollback()
+            raise

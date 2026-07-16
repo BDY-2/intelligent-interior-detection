@@ -125,7 +125,8 @@ class AdminDashboard(QMainWindow):
 
         # Tab 1: 数据管理
         self.data_tab = DataManagementTab(
-            self.record_svc, self.audit_svc, self.model_config
+            self.record_svc, self.audit_svc, self.model_config,
+            current_user_id=self.user["id"],
         )
         self.tabs.addTab(self.data_tab, "📋 数据管理")
 

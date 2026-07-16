@@ -18,9 +18,11 @@ class AuditService:
         record_id: int = None,
         details: dict = None,
     ) -> None:
-        """记录一条审计日志，静默失败"""
-        try:
-            self.db.execute(
+        """记录一条审计日志；审计失败必须由调用方处理。"""
+        if user_id <= 0 or self.db.fetch_one("SELECT id FROM users WHERE id = ?", (user_id,)) is None:
+            raise ValueError("审计日志必须关联有效用户")
+        with self.db.transaction() as conn:
+            conn.execute(
                 """INSERT INTO audit_log (user_id, action, table_name, record_id, details)
                    VALUES (?, ?, ?, ?, ?)""",
                 (
@@ -31,9 +33,6 @@ class AuditService:
                     json.dumps(details or {}, ensure_ascii=False),
                 ),
             )
-            self.db.commit()
-        except Exception:
-            pass  # 审计日志不应阻断主流程
 
     def query(
         self,

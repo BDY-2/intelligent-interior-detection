@@ -5,6 +5,16 @@ import json
 import os
 
 from database.db_manager import DatabaseManager
+from services.record_filters import RecordFilters
+from dataclasses import dataclass
+
+
+@dataclass(frozen=True)
+class RecordPage:
+    items: tuple[dict, ...]
+    total: int
+    page: int
+    page_size: int
 
 
 class RecordService:
@@ -31,53 +41,48 @@ class RecordService:
         limit: int = 500,
         offset: int = 0,
     ) -> list[dict]:
-        """灵活筛选查询"""
-        conditions = []
-        params = []
-
-        if not include_deleted:
-            conditions.append("r.is_deleted = 0")
-
-        if batch_number:
-            conditions.append("r.batch_number = ?")
-            params.append(batch_number)
-        if vehicle:
-            conditions.append("r.vehicle = ?")
-            params.append(vehicle)
-        if content:
-            conditions.append("r.content = ?")
-            params.append(content)
-        if workstation:
-            conditions.append("r.workstation = ?")
-            params.append(workstation)
-        if class_id is not None:
-            conditions.append("r.class_id = ?")
-            params.append(class_id)
-        if operator_id is not None:
-            conditions.append("r.operator_id = ?")
-            params.append(operator_id)
-        if start_date:
-            conditions.append("r.created_at >= ?")
-            params.append(start_date)
-        if end_date:
-            conditions.append("r.created_at <= ?")
-            params.append(end_date + " 23:59:59")
-        if search_text:
-            conditions.append(
-                "(r.image_path LIKE ? OR r.label_text LIKE ? OR r.remark LIKE ?)"
-            )
-            like = f"%{search_text}%"
-            params.extend([like, like, like])
-
-        where = " AND ".join(conditions) if conditions else "1=1"
+        """向后兼容的筛选查询。"""
+        filters = RecordFilters(
+            batch_number=batch_number, vehicle=vehicle, content=content,
+            workstation=workstation, class_id=class_id, operator_id=operator_id,
+            start_date=start_date, end_date=end_date, search_text=search_text,
+            include_deleted=include_deleted,
+        )
+        where, filter_params = filters.to_where_clause()
         sql = f"""SELECT r.*, u.username AS operator_name, u.display_name AS operator_display
                    FROM detection_records r
                    LEFT JOIN users u ON r.operator_id = u.id
                   WHERE {where}
                   ORDER BY r.created_at DESC
                   LIMIT ? OFFSET ?"""
-        params.extend([limit, offset])
-        return self.db.fetch_all(sql, tuple(params))
+        return self.db.fetch_all(sql, filter_params + (limit, offset))
+
+    def query_page(self, filters: RecordFilters, page: int, page_size: int) -> RecordPage:
+        if page < 1:
+            raise ValueError("page must be at least 1")
+        if not 1 <= page_size <= 500:
+            raise ValueError("page_size must be between 1 and 500")
+        where, params = filters.to_where_clause()
+        total_row = self.db.fetch_one(
+            f"SELECT COUNT(*) AS cnt FROM detection_records r WHERE {where}", params
+        )
+        sql = f"""SELECT r.*, u.username AS operator_name, u.display_name AS operator_display
+                    FROM detection_records r
+                    LEFT JOIN users u ON r.operator_id = u.id
+                    WHERE {where}
+                    ORDER BY r.created_at DESC
+                    LIMIT ? OFFSET ?"""
+        rows = self.db.fetch_all(sql, params + (page_size, (page - 1) * page_size))
+        return RecordPage(tuple(rows), int(total_row["cnt"] if total_row else 0), page, page_size)
+
+    def query_for_export(self, filters: RecordFilters) -> list[dict]:
+        where, params = filters.to_where_clause()
+        return self.db.fetch_all(
+            f"""SELECT r.*, u.username AS operator_name, u.display_name AS operator_display
+                 FROM detection_records r LEFT JOIN users u ON r.operator_id = u.id
+                 WHERE {where} ORDER BY r.created_at DESC""",
+            params,
+        )
 
     def get_by_id(self, record_id: int) -> dict | None:
         """获取单条记录"""
@@ -91,42 +96,10 @@ class RecordService:
 
     def get_count(self, **filters) -> int:
         """获取筛选条件下的记录总数"""
-        # 复用 query 的逻辑但只取 COUNT
-        conditions = ["r.is_deleted = 0"] if not filters.get("include_deleted") else []
-        params = []
-
-        for key, value in filters.items():
-            if key == "batch_number" and value:
-                conditions.append("r.batch_number = ?")
-                params.append(value)
-            elif key == "vehicle" and value:
-                conditions.append("r.vehicle = ?")
-                params.append(value)
-            elif key == "content" and value:
-                conditions.append("r.content = ?")
-                params.append(value)
-            elif key == "class_id" and value is not None:
-                conditions.append("r.class_id = ?")
-                params.append(value)
-            elif key == "operator_id" and value is not None:
-                conditions.append("r.operator_id = ?")
-                params.append(value)
-            elif key == "start_date" and value:
-                conditions.append("r.created_at >= ?")
-                params.append(value)
-            elif key == "end_date" and value:
-                conditions.append("r.created_at <= ?")
-                params.append(value + " 23:59:59")
-            elif key == "search_text" and value:
-                conditions.append(
-                    "(r.image_path LIKE ? OR r.label_text LIKE ? OR r.remark LIKE ?)"
-                )
-                like = f"%{value}%"
-                params.extend([like, like, like])
-
-        where = " AND ".join(conditions) if conditions else "1=1"
+        valid = {name: value for name, value in filters.items() if name in RecordFilters.__dataclass_fields__}
+        where, params = RecordFilters(**valid).to_where_clause()
         sql = f"SELECT COUNT(*) AS cnt FROM detection_records r WHERE {where}"
-        row = self.db.fetch_one(sql, tuple(params))
+        row = self.db.fetch_one(sql, params)
         return row["cnt"] if row else 0
 
     # ── 修改 ──────────────────────────────────────────────
@@ -226,9 +199,8 @@ class RecordService:
 
     def export_to_csv(self, save_path: str, **filters) -> str | None:
         """导出筛选结果为 UTF-8-BOM CSV（Excel 兼容中文）"""
-        filters.setdefault("limit", 10000)
-        filters.setdefault("offset", 0)
-        records = self.query(**filters)
+        valid = {name: value for name, value in filters.items() if name in RecordFilters.__dataclass_fields__}
+        records = self.query_for_export(RecordFilters(**valid))
 
         if not records:
             return "没有符合条件的数据"

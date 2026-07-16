@@ -28,12 +28,14 @@ class DataManagementTab(QWidget):
         record_service: RecordService,
         audit_service: AuditService,
         model_config: dict,
+        current_user_id: int = 0,
         parent=None,
     ):
         super().__init__(parent)
         self.record_svc = record_service
         self.audit_svc = audit_service
         self.model_config = model_config
+        self._current_user_id = current_user_id
         self.current_page = 0
         self.total_records = 0
         self._init_ui()
@@ -301,13 +303,13 @@ class DataManagementTab(QWidget):
         if dlg.exec_():
             data = dlg.get_modified_data()
             old_vals, new_vals = self.record_svc.get_old_new_diff(record_id, data)
-            err = self.record_svc.update_record(record_id, data, 0)  # user_id 由调用方传
+            err = self.record_svc.update_record(record_id, data, self._current_user_id)
             if err:
                 QMessageBox.critical(self, "错误", err)
                 return
 
             self.audit_svc.log(
-                0,  # 由调用方修正
+                self._current_user_id,
                 "edit_record",
                 "detection_records",
                 record_id,
@@ -332,7 +334,7 @@ class DataManagementTab(QWidget):
             QMessageBox.warning(self, "错误", err)
             return
 
-        self.audit_svc.log(0, "delete_record", "detection_records", record_id)
+        self.audit_svc.log(self._current_user_id, "delete_record", "detection_records", record_id)
         self.data_changed.emit()
         self._refresh_table()
 
@@ -342,7 +344,7 @@ class DataManagementTab(QWidget):
             QMessageBox.warning(self, "错误", err)
             return
 
-        self.audit_svc.log(0, "restore_record", "detection_records", record_id)
+        self.audit_svc.log(self._current_user_id, "restore_record", "detection_records", record_id)
         self.data_changed.emit()
         self._refresh_table()
 
