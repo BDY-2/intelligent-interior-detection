@@ -60,3 +60,19 @@ def test_read_before_start_is_rejected(tmp_path):
     camera.open("mock-folder")
     with pytest.raises(CameraStateError):
         camera.read_frame(10)
+
+
+def test_mock_camera_reads_chinese_paths(tmp_path):
+    folder = tmp_path / "中文图片"
+    folder.mkdir()
+    image_path = folder / "座椅样张.png"
+    cv2.imencode(".png", np.full((10, 14, 3), 80, np.uint8))[1].tofile(str(image_path))
+    camera = MockCamera(folder)
+    camera.configure(CameraSettings(mock_fps=60))
+    camera.open("mock-folder")
+    camera.start_grabbing()
+
+    frame = camera.read_frame(1000)
+
+    assert frame.width == 14
+    camera.close()

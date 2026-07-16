@@ -28,6 +28,12 @@ class BarChart(QWidget):
 
     def paintEvent(self, event):
         if not self.categories or not self.series:
+            painter = QPainter(self)
+            painter.fillRect(self.rect(), QColor("#ffffff"))
+            painter.setPen(QColor("#9aa4ae"))
+            painter.setFont(self.font())
+            painter.drawText(self.rect(), Qt.AlignCenter, "暂无数据")
+            painter.end()
             return
 
         painter = QPainter(self)

@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from runtime.paths import RuntimePaths
-from runtime.preflight import MODEL_SHA256, run_preflight
+from runtime.preflight import MODEL_SHA256, REQUIRED_MODULES, run_preflight
 
 
 def _create_model(root: Path, data: bytes = b"model") -> RuntimePaths:
@@ -14,6 +14,10 @@ def test_base_preflight_rejects_missing_model(tmp_path):
     report = run_preflight(RuntimePaths.from_root(tmp_path), check_imports=False)
     assert not report.ok
     assert any(issue.code == "MODEL_MISSING" for issue in report.errors)
+
+
+def test_base_preflight_includes_mcp_runtime():
+    assert "mcp" in REQUIRED_MODULES
 
 
 def test_base_preflight_reports_hash_mismatch(tmp_path):

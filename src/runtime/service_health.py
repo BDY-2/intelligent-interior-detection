@@ -1,4 +1,4 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime
 from enum import Enum
 import socket
@@ -13,7 +13,7 @@ class StatusState(str, Enum):
 class HealthResult:
     state: StatusState
     detail: str
-    checked_at: datetime = datetime.min
+    checked_at: datetime = field(default_factory=datetime.now)
     error_code: str = ""
 
 

@@ -12,16 +12,16 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtCore import Qt
 
+log = logging.getLogger("knowledge_tab")
+
 # ── 调试日志：写入项目根目录 ──
 def _debug_log(msg: str):
     try:
         log_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
         with open(os.path.join(log_dir, "knowledge_debug.log"), "a", encoding="utf-8") as f:
             f.write(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}\n")
-    except Exception:
-        pass
-
-log = logging.getLogger("knowledge_tab")
+    except Exception as exc:
+        log.warning("Knowledge debug log write failed: %s", exc)
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 KNOWLEDGE_DIR = os.path.join(PROJECT_ROOT, "knowledge")
@@ -78,7 +78,8 @@ class KnowledgeTab(QWidget):
 
         # 存储路径显示
         path_row = QHBoxLayout()
-        path_label = QLabel(f"目录：{KNOWLEDGE_DIR}")
+        path_label = QLabel("知识库目录：knowledge")
+        path_label.setToolTip(KNOWLEDGE_DIR)
         path_label.setStyleSheet("color: #888; font-size: 10px;")
         path_label.setWordWrap(True)
         path_row.addWidget(path_label, 1)

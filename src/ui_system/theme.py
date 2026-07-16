@@ -1,4 +1,38 @@
+from pathlib import Path
+
 from .tokens import COLORS, SIZES, TYPOGRAPHY
+
+
+_application_font_family = TYPOGRAPHY.family
+
+
+def install_application_font(app) -> str:
+    """Install a known Chinese UI font even when Qt cannot discover OS fonts."""
+    from PyQt5.QtGui import QFont, QFontDatabase
+
+    global _application_font_family
+    candidates = (
+        Path(r"C:\Windows\Fonts\msyh.ttc"),
+        Path(r"C:\Windows\Fonts\msyhl.ttc"),
+        Path(r"C:\Windows\Fonts\simhei.ttf"),
+        Path(r"C:\Windows\Fonts\arial.ttf"),
+    )
+    for path in candidates:
+        if not path.is_file():
+            continue
+        font_id = QFontDatabase.addApplicationFont(str(path))
+        if font_id < 0:
+            continue
+        families = QFontDatabase.applicationFontFamilies(font_id)
+        if families:
+            _application_font_family = families[0]
+            app.setFont(QFont(_application_font_family, TYPOGRAPHY.body))
+            return _application_font_family
+
+    fallback = app.font().family() or TYPOGRAPHY.family
+    _application_font_family = fallback
+    app.setFont(QFont(fallback, TYPOGRAPHY.body))
+    return fallback
 
 
 def px(value: int, scale: float) -> int:
@@ -10,7 +44,7 @@ def build_stylesheet(dpi_scale: float = 1.0) -> str:
     radius = px(SIZES.radius, dpi_scale)
     font = px(TYPOGRAPHY.body, dpi_scale)
     return f"""
-    * {{ font-family: '{TYPOGRAPHY.family}'; font-size: {font}px; color: {COLORS.text}; }}
+    * {{ font-family: '{_application_font_family}'; font-size: {font}px; color: {COLORS.text}; }}
     QMainWindow, QDialog, QWidget#AppSurface {{ background: {COLORS.background}; }}
     QLabel[muted='true'] {{ color: {COLORS.text_secondary}; }}
     QPushButton {{ min-height: {control}px; padding: 0 12px; border: 1px solid {COLORS.border}; border-radius: {radius}px; background: {COLORS.panel}; }}

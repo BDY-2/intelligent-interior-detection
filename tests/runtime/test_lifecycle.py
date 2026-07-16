@@ -18,6 +18,12 @@ def test_health_waits_for_probe_instead_of_fixed_sleep():
     assert len(calls) == 4
 
 
+def test_health_result_records_creation_time():
+    result = HealthResult(StatusState.READY, "ok")
+
+    assert result.checked_at.year > 2000
+
+
 def test_shutdown_order_is_deterministic():
     calls = []; coordinator = ShutdownCoordinator()
     for order, name in enumerate(("inference", "camera", "tasks", "mcp", "database")):

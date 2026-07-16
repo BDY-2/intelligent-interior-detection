@@ -32,6 +32,7 @@ from ui.login_dialog import LoginDialog
 from ui.first_run_dialog import FirstRunDialog
 from ui.worker_window import WorkerWindow
 from ui.admin_dashboard import AdminDashboard
+from ui_system.theme import install_application_font
 
 # ── 缩放配置 ──────────────────────────────────────────
 CONFIG_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "config")
@@ -94,6 +95,7 @@ class AppController:
     def __init__(self, app=None):
         self.app = app or QApplication.instance() or QApplication(sys.argv)
         self.app.setStyle("Fusion")
+        install_application_font(self.app)
         self.runtime_paths = RuntimePaths.from_root(os.path.dirname(os.path.abspath(__file__)))
         configure_logging(self.runtime_paths.logs_dir)
         self.secret_store = SecretStore()

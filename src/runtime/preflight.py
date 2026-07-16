@@ -21,6 +21,7 @@ REQUIRED_MODULES = (
     "openpyxl",
     "bcrypt",
     "keyring",
+    "mcp",
 )
 
 

@@ -135,8 +135,9 @@ class DatabaseManager:
                 "ALTER TABLE detection_records ADD COLUMN workstation TEXT NOT NULL DEFAULT ''"
             )
             conn.commit()
-        except sqlite3.OperationalError:
-            pass  # 列已存在
+        except sqlite3.OperationalError as exc:
+            if "duplicate column name" not in str(exc).lower():
+                raise
 
         # v2→v3: 添加 task_type 列
         try:
@@ -144,8 +145,9 @@ class DatabaseManager:
                 "ALTER TABLE detection_records ADD COLUMN task_type TEXT NOT NULL DEFAULT ''"
             )
             conn.commit()
-        except sqlite3.OperationalError:
-            pass  # 列已存在
+        except sqlite3.OperationalError as exc:
+            if "duplicate column name" not in str(exc).lower():
+                raise
 
     # ── 首次运行检测 ──────────────────────────────────────
 

@@ -3,11 +3,14 @@
 import json
 import os
 import requests
+import logging
 from datetime import date, datetime
 
 from openai import OpenAI
 
 from database.db_manager import DatabaseManager
+
+log = logging.getLogger("agent_service")
 
 
 # ═══════════════════════════════════════════════════════════
@@ -46,8 +49,8 @@ class MCPClient:
             if sid:
                 self._session_id = sid
                 return
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("MCP session initialization failed: %s", exc)
         # 标记为未连接，下次 call 时自动重试
         self._session_id = None
 
@@ -57,8 +60,8 @@ class MCPClient:
             if line.startswith("data: "):
                 try:
                     return json.loads(line[6:])
-                except (json.JSONDecodeError, TypeError):
-                    pass
+                except (json.JSONDecodeError, TypeError) as exc:
+                    log.debug("Ignoring invalid SSE data line: %s", exc)
         # fallback: try parsing as pure JSON
         try:
             return json.loads(text)
@@ -506,8 +509,8 @@ class AgentOrchestrator:
                         + rag_context
                         + "\n\n请在回答时优先参考以上【相关文档知识】中的标准。"
                     )
-            except Exception:
-                pass  # RAG 失败不影响正常对话
+            except Exception as exc:
+                log.warning("RAG context lookup failed; continuing without context: %s", exc)
 
         if history:
             messages.extend(history)

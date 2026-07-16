@@ -3,7 +3,7 @@ Autodetect MCP Server — 汽车内饰多任务质检
 ============================================
 为 Nexent Agent 提供检测数据 CRUD + 多领域分析接口。
 
-数据库: D:/Autodetect/intelligent-interior-detection-master/data/detection.db
+数据库: <项目目录>/data/detection.db
 启动:   python mcp_server.py [--port 5070] [--db-path <path>]
 MCP URL: http://0.0.0.0:{port}/mcp
 服务名: autodetect-mcp
@@ -51,11 +51,12 @@ from datetime import datetime, timedelta, date
 from mcp.server.fastmcp import FastMCP
 
 # ── 将现有项目 src 加入搜索路径 ──────────────────────────────
-PROJECT_ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)),
-                            "intelligent-interior-detection-master")
+PROJECT_ROOT = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(PROJECT_ROOT, "src"))
 
 from database.db_manager import DatabaseManager
+from security.secret_store import SecretStore
+from services.result_semantics import PASS_SQL
 
 # ── 知识库路径 ──────────────────────────────────────────
 KNOWLEDGE_DIR = os.path.join(PROJECT_ROOT, "knowledge")
@@ -875,8 +876,8 @@ def get_vehicle_stats(start_date: str = "", end_date: str = "") -> str:
     # 车型统计（来自 detection_records）
     vehicle_rows = db.fetch_all(
         f"""SELECT vehicle, COUNT(*) AS total,
-                SUM(CASE WHEN class_id = 1 THEN 1 ELSE 0 END) AS pass,
-                SUM(CASE WHEN class_id = 0 THEN 1 ELSE 0 END) AS fail
+                SUM(CASE WHEN {PASS_SQL} THEN 1 ELSE 0 END) AS pass,
+                SUM(CASE WHEN NOT ({PASS_SQL}) THEN 1 ELSE 0 END) AS fail
             FROM detection_records WHERE {where}
             GROUP BY vehicle ORDER BY total DESC""",
         tuple(params),
@@ -1956,15 +1957,7 @@ def search_knowledge(query: str, top_k: int = 5, vehicle: str = "") -> str:
     except ImportError:
         return json.dumps({"error": "RAG 服务未安装，请确保已安装 chromadb"}, ensure_ascii=False)
 
-    # 从 config 加载 key
-    config_path = os.path.join(PROJECT_ROOT, "config", "api_key.json")
-    embed_key = ""
-    try:
-        with open(config_path, "r", encoding="utf-8") as f:
-            cfg = json.load(f)
-        embed_key = cfg.get("embedding_api_key", "")
-    except Exception:
-        pass
+    embed_key = SecretStore().get("embedding_api_key") or ""
 
     if not embed_key:
         return json.dumps({"error": "未配置 Embedding API Key"}, ensure_ascii=False)

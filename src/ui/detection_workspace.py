@@ -4,7 +4,6 @@ import os
 from enum import Enum
 from pathlib import Path
 
-import cv2
 from PyQt5.QtCore import Qt, pyqtSignal
 from PyQt5.QtWidgets import QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QSplitter, QVBoxLayout, QWidget
 
@@ -19,6 +18,7 @@ from ui_system.feedback import FeedbackLevel, InlineFeedback
 from ui_system.tokens import COLORS
 from ui_system.widgets.buttons import PrimaryButton, SecondaryButton
 from utils.config_loader import load_model_config
+from utils.image_io import read_bgr
 
 
 class InputMode(str, Enum):
@@ -44,7 +44,8 @@ class DetectionWorkspace(QWidget):
 
     def _build_ui(self):
         root = QVBoxLayout(self); root.setContentsMargins(12, 10, 12, 10); root.setSpacing(8)
-        toolbar = QFrame(); toolbar.setStyleSheet(f"background:white;border:1px solid {COLORS.border};")
+        toolbar = QFrame(); toolbar.setObjectName("DetectionToolbar"); toolbar.setStyleSheet(f"QFrame#DetectionToolbar{{background:white;border:1px solid {COLORS.border};}}")
+        self.toolbar = toolbar
         controls = QHBoxLayout(toolbar); controls.setContentsMargins(10, 6, 10, 6); controls.setSpacing(8)
         controls.addWidget(QLabel("输入")); self.mode_combo = QComboBox()
         self.mode_combo.addItem("图片文件", InputMode.IMAGE); self.mode_combo.addItem("模拟相机", InputMode.MOCK_CAMERA); self.mode_combo.addItem("海康相机", InputMode.HIKROBOT_CAMERA)
@@ -59,7 +60,8 @@ class DetectionWorkspace(QWidget):
         self.stop_button = SecondaryButton("停止"); self.stop_button.clicked.connect(self.stop); self.stop_button.setEnabled(False); controls.addWidget(self.stop_button)
         root.addWidget(toolbar)
 
-        status = QFrame(); status.setFixedHeight(34); status.setStyleSheet(f"background:#EEF2F5;border:1px solid {COLORS.border};")
+        status = QFrame(); status.setObjectName("DetectionStatusStrip"); status.setFixedHeight(34); status.setStyleSheet(f"QFrame#DetectionStatusStrip{{background:#EEF2F5;border:1px solid {COLORS.border};}}")
+        self.status_strip = status
         status_layout = QHBoxLayout(status); status_layout.setContentsMargins(10, 0, 10, 0)
         self.device_status = QLabel("输入：图片文件"); self.fps_status = QLabel("FPS：—"); self.parameter_status = QLabel("曝光：自动  增益：自动"); self.model_status = QLabel("模型：就绪")
         for label in (self.device_status, self.fps_status, self.parameter_status, self.model_status): status_layout.addWidget(label)
@@ -93,7 +95,7 @@ class DetectionWorkspace(QWidget):
         if self.mode == InputMode.IMAGE:
             path, _ = QFileDialog.getOpenFileName(self, "选择检测图片", "", "图片 (*.jpg *.jpeg *.png *.bmp)")
             if path:
-                image = cv2.imread(path, cv2.IMREAD_COLOR)
+                image = read_bgr(path)
                 if image is None: self.feedback.set_message(FeedbackLevel.ERROR, "图片无法读取", path, "请选择未损坏的图片"); return
                 self._selected_path = path; self._selected_image = image; self.preview.set_frame(image); self.result_panel.clear("图片已就绪")
         elif self.mode == InputMode.MOCK_CAMERA:

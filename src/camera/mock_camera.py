@@ -4,11 +4,10 @@ import time
 from pathlib import Path
 from typing import Callable
 
-import cv2
-
 from .camera_errors import CameraDeviceNotFound, CameraFrameError, CameraStateError, CameraTimeoutError
 from .camera_interface import CameraInterface
 from .camera_types import CameraDevice, CameraFrame, CameraSettings, CameraState, CameraTransport
+from utils.image_io import read_bgr
 
 
 class MockCamera(CameraInterface):
@@ -75,7 +74,7 @@ class MockCamera(CameraInterface):
         if wait:
             self._sleep(wait)
         path = self._files[self._index]
-        image = cv2.imread(str(path), cv2.IMREAD_COLOR)
+        image = read_bgr(path)
         if image is None:
             raise CameraFrameError("MOCK_CORRUPT", f"无法读取图片：{path.name}", "删除或替换损坏图片")
         self._index = (self._index + 1) % len(self._files)

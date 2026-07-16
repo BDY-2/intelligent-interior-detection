@@ -11,6 +11,16 @@ def test_detection_workspace_uses_74_percent_preview_target(qtbot):
     assert workspace.result_panel.minimumWidth() >= 210
 
 
+def test_detection_toolbar_styles_do_not_override_child_buttons(qtbot):
+    workspace = DetectionWorkspace()
+    qtbot.addWidget(workspace)
+
+    assert workspace.toolbar.objectName() == "DetectionToolbar"
+    assert "QFrame#DetectionToolbar" in workspace.toolbar.styleSheet()
+    assert workspace.status_strip.objectName() == "DetectionStatusStrip"
+    assert "QFrame#DetectionStatusStrip" in workspace.status_strip.styleSheet()
+
+
 def test_preview_accepts_bgr_and_preserves_source(qtbot):
     preview = PreviewWidget()
     qtbot.addWidget(preview)

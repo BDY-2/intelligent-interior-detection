@@ -136,8 +136,8 @@ class RAGService:
             existing = collection.get(where={"source": vehicle_file})
             if existing and existing["ids"]:
                 collection.delete(ids=existing["ids"])
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("Could not remove previous JSON vectors for %s: %s", vehicle_file, exc)
 
         ids = [f"json_{vehicle}_{i}" for i in range(len(chunks))]
         documents = [c["text"] for c in chunks]
@@ -197,8 +197,8 @@ class RAGService:
             existing = collection.get(where={"source": source_name})
             if existing and existing["ids"]:
                 collection.delete(ids=existing["ids"])
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("Could not remove previous Excel vectors for %s: %s", source_name, exc)
 
         ids = [f"xlsx_{source_name}_{i}" for i in range(len(all_chunks))]
         documents = [c["text"] for c in all_chunks]
@@ -407,8 +407,8 @@ class RAGService:
             existing = collection.get(where={"source": source_name})
             if existing and existing["ids"]:
                 collection.delete(ids=existing["ids"])
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("Could not remove previous CSV vectors for %s: %s", source_name, exc)
 
         ids = [f"csv_{source_name}_{i}" for i in range(len(all_chunks))]
         documents = [c["text"] for c in all_chunks]
@@ -540,8 +540,8 @@ class RAGService:
             if existing and existing["ids"]:
                 collection.delete(ids=existing["ids"])
                 return len(existing["ids"])
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("Could not delete vector source %s: %s", source_name, exc)
         return 0
 
     def rebuild_index(self) -> dict:
@@ -558,8 +558,8 @@ class RAGService:
             all_ids = collection.get()
             if all_ids and all_ids["ids"]:
                 collection.delete(ids=all_ids["ids"])
-        except Exception:
-            pass
+        except Exception as exc:
+            log.warning("Could not clear vector collection before rebuild: %s", exc)
 
         total = 0
         processed = 0
