@@ -37,6 +37,9 @@ def get_stylesheet(scale: float = None) -> str:
     """生成当前缩放级别下的全局 QSS"""
     s = scale or _current_scale
 
+    from ui_system.theme import build_stylesheet
+    return build_stylesheet(s)
+
     def p(base: float) -> int:
         return int(round(base * s))
 
