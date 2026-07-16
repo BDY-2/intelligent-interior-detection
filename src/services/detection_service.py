@@ -1,12 +1,13 @@
 """检测服务 — 推理编排与记录保存"""
 
+from __future__ import annotations
+
 import os
 from datetime import date
 
 import numpy as np
 
 from database.db_manager import DatabaseManager
-from inference_engine import InferenceEngine
 
 
 class DetectionService:
@@ -17,7 +18,7 @@ class DetectionService:
 
     def run_detection(
         self,
-        engine: InferenceEngine,
+        engine,
         image: np.ndarray,
         vehicle: str,
         content: str,
