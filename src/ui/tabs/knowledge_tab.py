@@ -28,12 +28,7 @@ KNOWLEDGE_DIR = os.path.join(PROJECT_ROOT, "knowledge")
 
 TASK_TYPES = ["双针装饰线", "单针偏移", "孔径分析"]
 
-FILE_ICONS = {
-    ".json": "📋",
-    ".xlsx": "📊",
-    ".xls": "📊",
-    ".csv": "📄",
-}
+FILE_ICONS = {".json": "JSON", ".xlsx": "XLSX", ".xls": "XLS", ".csv": "CSV"}
 
 
 class KnowledgeTab(QWidget):
@@ -59,23 +54,23 @@ class KnowledgeTab(QWidget):
         left_layout = QVBoxLayout(left)
         left_layout.setContentsMargins(0, 0, 0, 0)
 
-        left_layout.addWidget(QLabel("📁 知识库文件"))
+        left_layout.addWidget(QLabel("知识库文件"))
         self.file_list = QListWidget()
         self.file_list.currentRowChanged.connect(self._on_file_selected)
         left_layout.addWidget(self.file_list, 1)
 
         btn_row = QHBoxLayout()
-        self.btn_new = QPushButton("➕ 新增标准")
+        self.btn_new = QPushButton("新增标准")
         self.btn_new.setToolTip("新建车型质检标准 JSON")
         self.btn_new.clicked.connect(self._new_json)
         btn_row.addWidget(self.btn_new)
 
-        self.btn_import = QPushButton("📥 导入文档")
+        self.btn_import = QPushButton("导入文档")
         self.btn_import.setToolTip("导入 JSON / Excel / CSV 到知识库")
         self.btn_import.clicked.connect(self._import_file)
         btn_row.addWidget(self.btn_import)
 
-        self.btn_delete = QPushButton("🗑 删除")
+        self.btn_delete = QPushButton("删除")
         self.btn_delete.setToolTip("从知识库中移除此文件")
         self.btn_delete.clicked.connect(self._delete_current)
         btn_row.addWidget(self.btn_delete)
@@ -83,7 +78,7 @@ class KnowledgeTab(QWidget):
 
         # 存储路径显示
         path_row = QHBoxLayout()
-        path_label = QLabel(f"📁 {KNOWLEDGE_DIR}")
+        path_label = QLabel(f"目录：{KNOWLEDGE_DIR}")
         path_label.setStyleSheet("color: #888; font-size: 10px;")
         path_label.setWordWrap(True)
         path_row.addWidget(path_label, 1)
@@ -169,11 +164,11 @@ class KnowledgeTab(QWidget):
         self.spin_severe = _spin(3.0)
         std_form.addRow("严重阈值", self.spin_severe)
         self.spin_redline = _spin(1.0)
-        std_form.addRow("🔴 安全红线", self.spin_redline)
+        std_form.addRow("安全红线", self.spin_redline)
 
         layout.addWidget(std_group)
 
-        btn_save = QPushButton("💾 保存标准")
+        btn_save = QPushButton("保存标准")
         btn_save.clicked.connect(self._save_json)
         layout.addWidget(btn_save)
         layout.addStretch()
@@ -213,7 +208,7 @@ class KnowledgeTab(QWidget):
         for fname in sorted(os.listdir(KNOWLEDGE_DIR)):
             ext = os.path.splitext(fname)[1].lower()
             if ext in FILE_ICONS:
-                icon = FILE_ICONS.get(ext, "📄")
+                icon = FILE_ICONS.get(ext, "FILE")
                 item = QListWidgetItem(f"{icon}  {fname}")
                 item.setData(Qt.UserRole, fname)
                 self.file_list.addItem(item)
@@ -301,7 +296,7 @@ class KnowledgeTab(QWidget):
             self.sheet_combo.addItems(self._excel_wb.sheetnames)
 
             self.table_info.setText(
-                f"📊 {os.path.basename(fpath)}  —  {len(self._excel_wb.sheetnames)} 个工作表"
+                f"{os.path.basename(fpath)}  —  {len(self._excel_wb.sheetnames)} 个工作表"
             )
             self.stack.setCurrentIndex(1)
 
@@ -327,7 +322,7 @@ class KnowledgeTab(QWidget):
             self.sheet_combo.addItem("Sheet 1")
 
             self.table_info.setText(
-                f"📄 {os.path.basename(fpath)}  —  {len(self._csv_rows)} 行"
+                f"{os.path.basename(fpath)}  —  {len(self._csv_rows)} 行"
             )
             self.stack.setCurrentIndex(1)
             self._show_csv()
