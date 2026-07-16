@@ -179,7 +179,7 @@ class AppController:
 
             window.logout_requested.connect(self._on_logout)
             self.current_window = window
-            window.show()
+            window.showMaximized()
             self.app.exec_()
 
             if not hasattr(self, "_relogin") or not self._relogin:
