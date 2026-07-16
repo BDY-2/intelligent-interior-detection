@@ -20,6 +20,9 @@ venv/
 .vscode/
 .idea/
 
+# Temporary Git worktrees
+.worktrees/
+
 # Brainstorming visual companion
 .superpowers/
 
