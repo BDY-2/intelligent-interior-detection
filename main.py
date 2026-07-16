@@ -25,6 +25,7 @@ from runtime.paths import RuntimePaths
 from runtime.preflight import run_preflight
 from runtime.logging_config import configure_logging
 from security.secret_store import SecretStore
+from runtime.app_instance import SingleInstanceGuard
 
 from ui.styles import get_stylesheet, set_scale, get_scale, set_scale_callback
 from ui.login_dialog import LoginDialog
@@ -209,18 +210,29 @@ class AppController:
 
     def _on_logout(self):
         self._relogin = True
+        if self.current_window:
+            self.current_window.shutdown()
+            self.current_window.hide()
         self.app.quit()
 
 
 def main():
     root = os.path.dirname(os.path.abspath(__file__))
-    report = run_preflight(RuntimePaths.from_root(root), mode="base")
+    guard = SingleInstanceGuard()
     app = QApplication.instance() or QApplication(sys.argv)
+    if not guard.acquire():
+        QMessageBox.warning(None, "程序已在运行", "检测到另一个智能内饰识别实例。请切换到已打开的窗口。")
+        return 3
+    report = run_preflight(RuntimePaths.from_root(root), mode="base")
     if not report.ok:
         QMessageBox.critical(None, "启动检查失败", report.format_for_user())
+        guard.release()
         return 2
-    controller = AppController(app)
-    return controller.run()
+    try:
+        controller = AppController(app)
+        return controller.run()
+    finally:
+        guard.release()
 
 
 if __name__ == "__main__":
