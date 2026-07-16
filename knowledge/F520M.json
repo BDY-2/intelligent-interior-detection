@@ -1,0 +1,37 @@
+{
+  "vehicle": "F520M",
+  "description": "F520M 汽车座椅面套",
+  "standards": {
+    "双针装饰线": {
+      "standard_value": 4.0,
+      "tolerance": 1.0,
+      "unit": "mm",
+      "severity_mild": 1.0,
+      "severity_moderate": 1.5,
+      "severity_severe": 3.0,
+      "redline": 1.0,
+      "description": "双针装饰线偏移检测"
+    },
+    "单针偏移": {
+      "standard_value": 4.0,
+      "tolerance": 1.0,
+      "unit": "mm",
+      "severity_mild": 1.0,
+      "severity_moderate": 1.5,
+      "severity_severe": 3.0,
+      "redline": 1.0,
+      "description": "单针装饰线偏移检测"
+    },
+    "孔径分析": {
+      "standard_value": 10.0,
+      "tolerance": 0.8,
+      "unit": "mm",
+      "severity_mild": 0.8,
+      "severity_moderate": 1.5,
+      "severity_severe": 3.0,
+      "redline": 5.0,
+      "ovality_limit": 0.3,
+      "description": "安装孔/定位孔直径检测"
+    }
+  }
+}

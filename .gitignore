@@ -1,26 +1,32 @@
-# 模型文件
-models/
+# API Keys
+config/api_key.json
 
-# 数据集
-classified/
-offset/
-standard/
+# Database
+data/detection.db
+data/detection.db-shm
+data/detection.db-wal
+
+# ChromaDB
+data/chroma_db/
 
 # Python
 __pycache__/
 *.pyc
 *.pyo
-*.egg-info/
-dist/
-build/
-
-# 虚拟环境
-venv/
 .venv/
-env/
+venv/
 
 # IDE
 .vscode/
 .idea/
-*.swp
-*.swo
+
+# Brainstorming visual companion
+.superpowers/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+logs/
+*.log
