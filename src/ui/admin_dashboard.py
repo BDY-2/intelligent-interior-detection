@@ -141,7 +141,10 @@ class AdminDashboard(QMainWindow):
         self.tabs.addTab(self.user_tab, "👥 用户管理")
 
         # Tab 4: AI 分析
-        self.ai_tab = AIAnalysisTab(self.db, rag_service=self.rag_service)
+        self.ai_tab = AIAnalysisTab(
+            self.db, rag_service=self.rag_service,
+            secret_store=getattr(self.parent(), "secret_store", None),
+        )
         self.tabs.addTab(self.ai_tab, "🤖 AI 分析")
 
         # Tab 5: 知识库

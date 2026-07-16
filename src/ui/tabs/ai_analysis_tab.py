@@ -16,6 +16,7 @@ from PyQt5.QtGui import QFont, QColor, QTextCursor
 from database.db_manager import DatabaseManager
 from services.agent_service import AgentOrchestrator
 from ui.styles import get_scale
+from security.secret_store import SecretStore
 
 log = logging.getLogger("ai_tab")
 
@@ -147,10 +148,11 @@ class ReindexWorker(QThread):
 class AIAnalysisTab(QWidget):
     """多 Agent AI 分析面板 — 总管 + 三个专家"""
 
-    def __init__(self, db: DatabaseManager, rag_service=None, parent=None):
+    def __init__(self, db: DatabaseManager, rag_service=None, secret_store=None, parent=None):
         super().__init__(parent)
         self.db = db
         self.rag_service = rag_service
+        self.secret_store = secret_store or SecretStore()
         self.orchestrator = AgentOrchestrator(db, rag_service=rag_service)
         self.chat_history = []
         self.current_agent = "quality_inspector"  # 默认总管
@@ -163,25 +165,15 @@ class AIAnalysisTab(QWidget):
         return os.path.join(project_root, "config", "api_key.json")
 
     def _load_api_key(self):
-        try:
-            with open(self._api_key_path(), "r") as f:
-                data = json.load(f)
-                key = data.get("deepseek_api_key", "")
-                if key:
-                    self.orchestrator.set_api_key(key)
-                embed_key = data.get("embedding_api_key", "")
-                if embed_key:
-                    self.orchestrator.set_embed_key(embed_key)
-        except Exception:
-            pass
+        self.secret_store.migrate_plaintext(self._api_key_path())
+        key = self.secret_store.get("deepseek_api_key") or ""
+        embed_key = self.secret_store.get("embedding_api_key") or ""
+        self.orchestrator.set_api_key(key)
+        self.orchestrator.set_embed_key(embed_key)
 
     def _save_api_keys(self, llm_key: str, embed_key: str):
-        os.makedirs(os.path.dirname(self._api_key_path()), exist_ok=True)
-        with open(self._api_key_path(), "w") as f:
-            json.dump({
-                "deepseek_api_key": llm_key,
-                "embedding_api_key": embed_key,
-            }, f)
+        self.secret_store.set("deepseek_api_key", llm_key)
+        self.secret_store.set("embedding_api_key", embed_key)
 
     def _init_ui(self):
         layout = QVBoxLayout(self)

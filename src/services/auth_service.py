@@ -1,7 +1,7 @@
 """认证服务 — 登录、用户管理"""
 
 from database.db_manager import DatabaseManager
-from utils.password_utils import hash_password, verify_password
+from utils.password_utils import hash_password, validate_password, verify_and_upgrade
 
 
 class AuthService:
@@ -26,8 +26,15 @@ class AuthService:
         if not user["is_active"]:
             return None, "账户已被禁用"
 
-        if not verify_password(password, user["password_hash"]):
-            return None, "密码错误"
+        check = verify_and_upgrade(password, user["password_hash"])
+        if not check.valid:
+            return None, "用户名或密码错误"
+        if check.upgraded_hash:
+            with self.db.transaction() as conn:
+                conn.execute(
+                    "UPDATE users SET password_hash=?, updated_at=datetime('now','localtime') WHERE id=?",
+                    (check.upgraded_hash, user["id"]),
+                )
 
         # 不返回密码哈希
         user.pop("password_hash", None)
@@ -42,8 +49,9 @@ class AuthService:
         # 校验
         if not username or not username.strip():
             return None, "用户名不能为空"
-        if not password or len(password) < 4:
-            return None, "密码长度不能少于 4 位"
+        password_error = validate_password(password)
+        if password_error:
+            return None, password_error
         if role not in ("admin", "worker"):
             return None, "无效的角色类型"
 
@@ -169,8 +177,9 @@ class AuthService:
 
     def change_password(self, user_id: int, new_password: str) -> str | None:
         """修改密码"""
-        if not new_password or len(new_password) < 4:
-            return "密码长度不能少于 4 位"
+        password_error = validate_password(new_password)
+        if password_error:
+            return password_error
         self.db.execute(
             "UPDATE users SET password_hash = ?, updated_at = datetime('now', 'localtime') WHERE id = ?",
             (hash_password(new_password), user_id),

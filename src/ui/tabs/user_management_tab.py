@@ -53,7 +53,7 @@ class UserEditDialog(QDialog):
         if not self.is_edit:
             self.input_password = QLineEdit()
             self.input_password.setEchoMode(QLineEdit.Password)
-            self.input_password.setPlaceholderText("至少 4 位")
+            self.input_password.setPlaceholderText("至少 8 位，包含字母和数字")
             form.addRow("密码：", self.input_password)
 
         self.combo_role = QComboBox()

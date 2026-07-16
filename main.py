@@ -23,6 +23,8 @@ from services.stats_service import StatsService
 from services.rag_service import RAGService
 from runtime.paths import RuntimePaths
 from runtime.preflight import run_preflight
+from runtime.logging_config import configure_logging
+from security.secret_store import SecretStore
 
 from ui.styles import get_stylesheet, set_scale, get_scale, set_scale_callback
 from ui.login_dialog import LoginDialog
@@ -91,6 +93,10 @@ class AppController:
     def __init__(self, app=None):
         self.app = app or QApplication.instance() or QApplication(sys.argv)
         self.app.setStyle("Fusion")
+        self.runtime_paths = RuntimePaths.from_root(os.path.dirname(os.path.abspath(__file__)))
+        configure_logging(self.runtime_paths.logs_dir)
+        self.secret_store = SecretStore()
+        self.secret_store.migrate_plaintext(self.runtime_paths.config_dir / "api_key.json")
 
         # 缩放系统
         self._current_scale = _detect_scale(self.app)
@@ -123,15 +129,7 @@ class AppController:
         project_root = os.path.dirname(os.path.abspath(__file__))
         chroma_path = os.path.join(project_root, "data", "chroma_db")
 
-        # 从配置文件加载 embedding key
-        embed_key = ""
-        config_path = os.path.join(project_root, "config", "api_key.json")
-        try:
-            with open(config_path, "r", encoding="utf-8") as f:
-                cfg = json.load(f)
-            embed_key = cfg.get("embedding_api_key", "")
-        except Exception:
-            pass
+        embed_key = self.secret_store.get("embedding_api_key") or ""
 
         self.rag_service = RAGService(
             persist_dir=chroma_path,

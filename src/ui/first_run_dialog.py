@@ -57,7 +57,7 @@ class FirstRunDialog(QDialog):
         layout.addWidget(self.input_display)
 
         # 密码
-        layout.addWidget(QLabel("密码（至少 4 位）"))
+        layout.addWidget(QLabel("密码（至少 8 位，包含字母和数字）"))
         self.input_password = QLineEdit()
         self.input_password.setEchoMode(QLineEdit.Password)
         self.input_password.setPlaceholderText("请输入密码")
@@ -96,8 +96,8 @@ class FirstRunDialog(QDialog):
             self._error("请输入用户名"); return
         if not password:
             self._error("请输入密码"); return
-        if len(password) < 4:
-            self._error("密码长度不能少于 4 位"); return
+        if len(password) < 8:
+            self._error("密码长度不能少于 8 位，并同时包含字母和数字"); return
         if password != confirm:
             self._error("两次输入的密码不一致"); return
 
