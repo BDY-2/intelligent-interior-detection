@@ -1,6 +1,7 @@
 """统计服务 — 检测数据聚合分析"""
 
 from database.db_manager import DatabaseManager
+from services.result_semantics import PASS_SQL
 
 
 class StatsService:
@@ -27,8 +28,8 @@ class StatsService:
         row = self.db.fetch_one(
             f"""SELECT
                     COUNT(*) AS total,
-                    SUM(CASE WHEN class_id = 1 THEN 1 ELSE 0 END) AS pass,
-                    SUM(CASE WHEN class_id = 0 THEN 1 ELSE 0 END) AS fail
+                    SUM(CASE WHEN {PASS_SQL} THEN 1 ELSE 0 END) AS pass,
+                    SUM(CASE WHEN NOT ({PASS_SQL}) THEN 1 ELSE 0 END) AS fail
                 FROM detection_records
                 WHERE {where}""",
             tuple(params),
@@ -68,10 +69,10 @@ class StatsService:
             f"""SELECT
                     batch_number AS date,
                     COUNT(*) AS total,
-                    SUM(CASE WHEN class_id = 1 THEN 1 ELSE 0 END) AS pass,
-                    SUM(CASE WHEN class_id = 0 THEN 1 ELSE 0 END) AS fail,
+                    SUM(CASE WHEN {PASS_SQL} THEN 1 ELSE 0 END) AS pass,
+                    SUM(CASE WHEN NOT ({PASS_SQL}) THEN 1 ELSE 0 END) AS fail,
                     ROUND(
-                        CAST(SUM(CASE WHEN class_id = 1 THEN 1 ELSE 0 END) AS REAL)
+                        CAST(SUM(CASE WHEN {PASS_SQL} THEN 1 ELSE 0 END) AS REAL)
                         / COUNT(*) * 100, 1
                     ) AS pass_rate
                 FROM detection_records
@@ -102,8 +103,8 @@ class StatsService:
             f"""SELECT
                     vehicle,
                     COUNT(*) AS total,
-                    SUM(CASE WHEN class_id = 1 THEN 1 ELSE 0 END) AS pass,
-                    SUM(CASE WHEN class_id = 0 THEN 1 ELSE 0 END) AS fail
+                    SUM(CASE WHEN {PASS_SQL} THEN 1 ELSE 0 END) AS pass,
+                    SUM(CASE WHEN NOT ({PASS_SQL}) THEN 1 ELSE 0 END) AS fail
                 FROM detection_records
                 WHERE {where}
                 GROUP BY vehicle
@@ -133,8 +134,8 @@ class StatsService:
                     u.display_name AS operator_name,
                     u.username,
                     COUNT(*) AS total,
-                    SUM(CASE WHEN r.class_id = 1 THEN 1 ELSE 0 END) AS pass,
-                    SUM(CASE WHEN r.class_id = 0 THEN 1 ELSE 0 END) AS fail
+                    SUM(CASE WHEN {PASS_SQL.replace('class_name', 'r.class_name')} THEN 1 ELSE 0 END) AS pass,
+                    SUM(CASE WHEN NOT ({PASS_SQL.replace('class_name', 'r.class_name')}) THEN 1 ELSE 0 END) AS fail
                 FROM detection_records r
                 JOIN users u ON r.operator_id = u.id
                 WHERE {where}
@@ -155,8 +156,8 @@ class StatsService:
             """SELECT
                     CAST(strftime('%H', created_at) AS INTEGER) AS hour,
                     COUNT(*) AS total,
-                    SUM(CASE WHEN class_id = 1 THEN 1 ELSE 0 END) AS pass,
-                    SUM(CASE WHEN class_id = 0 THEN 1 ELSE 0 END) AS fail
+                    SUM(CASE WHEN {PASS_SQL} THEN 1 ELSE 0 END) AS pass,
+                    SUM(CASE WHEN NOT ({PASS_SQL}) THEN 1 ELSE 0 END) AS fail
                 FROM detection_records
                 WHERE is_deleted = 0 AND batch_number = ?
                 GROUP BY hour
