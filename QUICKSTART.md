@@ -1,25 +1,10 @@
-# 快速开始
+# 快速开始（v0.3）
 
-## 1. 配置 API Key
-编辑 `config/api_key.json`：
-- `deepseek_api_key`: DeepSeek Chat API Key（https://platform.deepseek.com）
-- `embedding_api_key`: SiliconFlow API Key（https://siliconflow.cn）
+1. 运行 `D:\python\python.exe -m pip install -r requirements.txt`。
+2. 确认 `models/best.onnx` 存在。
+3. 双击 `run.bat`；需要 MCP 时双击 `start_all.bat`。
+4. 首次运行创建至少 8 位、同时包含字母和数字的管理员密码。
+5. 无真机开发选择“模拟相机”并指定图片目录。
+6. 现场选择“海康相机”前安装 MVS，并先运行 `D:\python\python.exe scripts\diagnose_camera.py --list`。
 
-## 2. 安装依赖
-```bash
-pip install -r requirements.txt
-```
-
-## 3. 启动
-```bash
-start_all.bat
-```
-或分步启动：
-```bash
-python mcp_server.py --port 5070    # 先启动 MCP Server
-python main.py                       # 再启动桌面软件
-```
-
-## 4. 首次运行
-首次启动时会弹出系统初始化对话框，创建管理员账户后即可登录。
-数据库已预置 60 条模拟检测数据供测试使用。
+API Key 存储在 Windows 凭据管理器，不使用明文 JSON。详细说明见 `docs/setup/`。

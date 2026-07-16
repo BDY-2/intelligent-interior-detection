@@ -1,86 +1,58 @@
-# Autodetect 智能内饰质检系统
+# 智能内饰识别 v0.3
 
-汽车内饰加工件智能瑕疵检测平台。支持双针装饰线偏移、单针偏移、孔径分析三类质检任务，内置 AI 分析 Agent。
+面向汽车内饰质检的 Windows 全屏工作台，目标相机为 HIKROBOT MV-CU200-20GC。v0.3 支持图片、模拟相机和 MVS 真机三种输入，共用同一套预览、推理、结果和数据落库流程。
 
-## 环境要求
+## 安装与启动
 
-- Python 3.10+
-- Windows 10/11
+项目固定使用 `D:\python\python.exe`：
 
-## 快速开始
-
-```bash
-# 1. 安装依赖
-pip install -r requirements.txt
-
-# 2. 确认 Python 可用
-python --version
-
-# 3. 启动（先 MCP Server，再工程软件）
-# 方式一：一键启动
-双击 D:\Autodetect\start_all.bat
-
-# 方式二：手动分别启动
-cd D:\Autodetect
-python mcp_server.py --port 5070    # 终端1
-
-cd D:\Autodetect\intelligent-interior-detection-master
-python main.py                      # 终端2
+```powershell
+D:\python\python.exe -m pip install -r requirements.txt
+D:\python\python.exe -m pip check
 ```
 
-## 首次使用
+- 双击 `run.bat`：只启动工作台。
+- 双击 `start_all.bat`：先等待 MCP 服务健康，再启动工作台。
+- 开发测试：`D:\python\python.exe -m pip install -r requirements-dev.txt`，然后运行 `D:\python\python.exe -m pytest -q`。
 
-1. 登录：管理员 `您的手机号` / `您的密码`
-2. AI 分析需先配 API Key（菜单栏「API Key」按钮，需 DeepSeek Key）
-3. 知识库标准可在「📚 知识库」Tab 自定义，支持 JSON/CSV/XLSX 导入
+首次运行需要创建管理员账号，密码至少 8 位且同时包含字母和数字。模型文件必须位于 `models/best.onnx`，启动预检会校验其 SHA-256。
 
-## 功能模块
+## 主要能力
 
-| Tab | 功能 |
-|-----|------|
-| 🔍 检测 | 图片检测、ONNX 模型推理、红绿灯结果 |
-| 📋 数据管理 | 检测记录增删改查、筛选、导出 CSV |
-| 📊 统计分析 | KPI 卡片、每日趋势图、车型/工位维度 |
-| 👥 用户管理 | 管理员/工人账号管理 |
-| 🤖 AI 分析 | 自然语言质检分析（对接 LLM + MCP Server） |
-| 📚 知识库 | 按车型自定义质检标准 |
+- 全屏工业控制台：固定导航、系统状态、统一控件与反馈语义。
+- 实时检测：大面积预览、最新帧缓冲、后台采集、1 FPS 推理节流、过期结果丢弃。
+- 数据闭环：筛选、分页、导出、编辑、删除、审计和统一统计语义。
+- 质量分析：数据/知识证据、工具记录和分析结论分区呈现，不使用聊天气泡。
+- 凭据安全：密码使用 bcrypt；API Key 由质量分析页写入 Windows 凭据管理器，不保存明文 JSON。
+- 设备诊断：缺少 MVS 时图片和模拟相机仍可使用；选择海康相机时显示明确错误码和恢复动作。
+
+## 相机接入
+
+开发机没有真机时，使用“模拟相机”选择图片目录。现场安装 MVS 后先执行：
+
+```powershell
+D:\python\python.exe scripts\diagnose_camera.py --list
+D:\python\python.exe scripts\diagnose_camera.py --device <序列号或IP> --capture artifacts\camera-first-frame.png --duration 30
+```
+
+详细步骤见 [MVS 安装说明](docs/setup/hikrobot-mvs.md) 和 [现场验收清单](docs/acceptance/mv-cu200-20gc-checklist.md)。在真机枚举、参数、断线恢复、推理、落库和 30 分钟连续运行全部通过前，版本保持 v0.3，不发布 v1.0。
 
 ## 项目结构
 
-```
-intelligent-interior-detection-master/
-├── main.py                 # 应用入口
-├── run.bat                 # 启动脚本
-├── requirements.txt        # 依赖清单
-├── config/
-│   ├── model_config.json   # 模型配置
-│   └── api_key.json        # API Key（本地加密存储）
-├── knowledge/              # 知识库标准（JSON 文件）
-│   ├── 通用.json
-│   └── F520M.json
-├── data/detection.db       # SQLite 数据库
-├── agents/                 # Agent 配置文件
-├── logs/                   # 日志
-└── src/
-    ├── database/           # 数据库层
-    ├── services/           # 业务逻辑（Auth, Stats, Agent 等）
-    ├── ui/                 # 界面层
-    │   ├── charts/         # 自定义图表（柱状/折线/饼图）
-    │   └── tabs/           # Tab 页面（检测/数据/统计/AI/知识库）
-    └── utils/              # 工具函数
-
-D:\Autodetect\
-├── mcp_server.py           # MCP Server（31 个工具，端口 5070）
-└── start_all.bat           # 一键启动脚本
+```text
+main.py                 应用入口
+mcp_server.py           MCP 服务
+models/                 ONNX 模型
+config/                 模型与应用配置
+knowledge/              JSON/XLSX/CSV 质量标准
+src/camera/             相机抽象、模拟相机和 MVS 适配器
+src/runtime/            预检、日志、健康检查和生命周期
+src/services/           业务服务
+src/ui/                 业务工作台
+src/ui_system/          视觉令牌、控件、图标和外壳
+scripts/                相机诊断、压测和截图工具
+tests/                  自动化测试
+docs/                   安装、运维、验收和发布文档
 ```
 
-## 常见问题
-
-**Q: 启动报错 "No module named 'xxx'"**
-A: 运行 `pip install -r requirements.txt`。
-
-**Q: AI 分析无法使用**
-A: 确认已配置 DeepSeek API Key，且 MCP Server（端口 5070）已启动。
-
-**Q: MCP Server 连接失败**
-A: 确保 MCP Server 先于工程软件启动，防火墙放行端口 5070。
+更多信息见 [快速开始](QUICKSTART.md)、[Windows 开发环境](docs/setup/windows-development.md)、[相机故障处理](docs/operations/camera-troubleshooting.md) 和 [v0.3 变更说明](docs/releases/v0.3.md)。

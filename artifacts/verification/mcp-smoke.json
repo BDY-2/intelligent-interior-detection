@@ -1,0 +1,6 @@
+{
+  "command": "D:\\python\\python.exe mcp_server.py --port 5071 --db-path artifacts\\verification\\mcp-smoke.db",
+  "tcp_ready": true,
+  "package": "mcp 1.28.1",
+  "result": "server accepted a TCP connection and was then terminated normally by the verification harness"
+}

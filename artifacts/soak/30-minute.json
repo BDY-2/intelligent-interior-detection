@@ -1,0 +1,15 @@
+{
+  "requested_minutes": 30.0,
+  "elapsed_seconds": 1800.29,
+  "elapsed_complete": true,
+  "frames": 108010,
+  "inferences": 1784,
+  "cycle_count": 20,
+  "start_threads": 1,
+  "end_threads": 1,
+  "start_rss": 83738624,
+  "end_rss": 88285184,
+  "peak_rss": 88276992,
+  "rss_growth_percent": 5.43,
+  "errors": []
+}
