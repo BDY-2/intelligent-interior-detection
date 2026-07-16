@@ -21,6 +21,8 @@ from services.record_service import RecordService
 from services.stats_service import StatsService
 
 from services.rag_service import RAGService
+from runtime.paths import RuntimePaths
+from runtime.preflight import run_preflight
 
 from ui.styles import get_stylesheet, set_scale, get_scale, set_scale_callback
 from ui.login_dialog import LoginDialog
@@ -86,8 +88,8 @@ def _detect_scale(app: QApplication) -> float:
 class AppController:
     """应用流程控制器：管理登录 → 工作 → 登出循环"""
 
-    def __init__(self):
-        self.app = QApplication(sys.argv)
+    def __init__(self, app=None):
+        self.app = app or QApplication.instance() or QApplication(sys.argv)
         self.app.setStyle("Fusion")
 
         # 缩放系统
@@ -213,9 +215,15 @@ class AppController:
 
 
 def main():
-    controller = AppController()
-    sys.exit(controller.run())
+    root = os.path.dirname(os.path.abspath(__file__))
+    report = run_preflight(RuntimePaths.from_root(root), mode="base")
+    app = QApplication.instance() or QApplication(sys.argv)
+    if not report.ok:
+        QMessageBox.critical(None, "启动检查失败", report.format_for_user())
+        return 2
+    controller = AppController(app)
+    return controller.run()
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
