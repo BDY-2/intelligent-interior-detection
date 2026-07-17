@@ -10,36 +10,37 @@ _application_font_family = TYPOGRAPHY.family
 
 
 def install_application_font(app) -> str:
-    """Install a readable Chinese UI font without changing Windows DPI scaling."""
+    """Lock the application to Microsoft YaHei without changing Windows DPI."""
     from PyQt5.QtGui import QFont, QFontDatabase
 
     global _application_font_family
     candidates = (
         Path(r"C:\Windows\Fonts\msyh.ttc"),
-        Path(r"C:\Windows\Fonts\msyhl.ttc"),
-        Path(r"C:\Windows\Fonts\simhei.ttf"),
-        Path(r"C:\Windows\Fonts\arial.ttf"),
+        Path(r"C:\Windows\Fonts\msyhbd.ttc"),
     )
+    registered_families = []
     for path in candidates:
         if not path.is_file():
             continue
         font_id = QFontDatabase.addApplicationFont(str(path))
         if font_id < 0:
             continue
-        families = QFontDatabase.applicationFontFamilies(font_id)
-        if families:
-            _application_font_family = families[0]
-            font = QFont(_application_font_family)
-            font.setPixelSize(STANDARD_METRICS.body_font)
-            app.setFont(font)
-            return _application_font_family
+        registered_families.extend(QFontDatabase.applicationFontFamilies(font_id))
 
-    fallback = app.font().family() or TYPOGRAPHY.family
-    _application_font_family = fallback
-    font = QFont(fallback)
+    if TYPOGRAPHY.family in registered_families:
+        _application_font_family = TYPOGRAPHY.family
+    elif registered_families:
+        _application_font_family = registered_families[0]
+    else:
+        _application_font_family = TYPOGRAPHY.family
+
+    font = QFont(_application_font_family)
     font.setPixelSize(STANDARD_METRICS.body_font)
+    font.setWeight(QFont.Normal)
+    font.setStyleStrategy(QFont.PreferAntialias | QFont.PreferQuality)
+    font.setHintingPreference(QFont.PreferFullHinting)
     app.setFont(font)
-    return fallback
+    return _application_font_family
 
 
 def _coerce_metrics(metrics=None) -> ResponsiveMetrics:
@@ -64,6 +65,13 @@ def build_stylesheet(metrics: ResponsiveMetrics | None = None) -> str:
     QLabel[role='sectionTitle'] {{ font-size: {m.section_font}px; font-weight: 600; }}
     QLabel[role='pageTitle'] {{ font-size: {m.page_font}px; font-weight: 700; }}
     QLabel[role='verdict'] {{ font-size: {m.verdict_font}px; font-weight: 700; }}
+    QLabel[statusTitle='true'] {{ color: #34404C; font-size: {m.caption_font}px; font-weight: 600; }}
+    QLabel[statusDetail='true'] {{ color: {COLORS.text_secondary}; font-size: {m.caption_font}px; }}
+    QLabel#AnalysisApiStatus {{
+        color: {COLORS.warning}; background: #FFF4DF; border: 1px solid #F1DFC0;
+        border-radius: 9px; padding: 5px 10px; font-size: {m.caption_font}px;
+    }}
+    QLabel#AnalysisApiStatus[state='ready'] {{ color: {COLORS.success}; background: #EAF6EF; border-color: #D6EBDD; }}
     QWidget[panel='true'], QFrame[panel='true'] {{
         background: {COLORS.surface}; border: 1px solid #E2E6EA;
         border-radius: {SIZES.radius_panel}px;

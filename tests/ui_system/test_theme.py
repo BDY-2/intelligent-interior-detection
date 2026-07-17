@@ -25,5 +25,5 @@ def test_legacy_dpi_argument_is_not_used_as_a_second_scale_factor():
 def test_application_font_can_be_loaded(qapp):
     family = install_application_font(qapp)
 
-    assert family
+    assert family == "Microsoft YaHei"
     assert qapp.font().family() == family

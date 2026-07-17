@@ -51,6 +51,8 @@ class AppController:
         configure_logging(self.runtime_paths.logs_dir)
         self.secret_store = SecretStore()
         self.secret_store.migrate_plaintext(self.runtime_paths.config_dir / "api_key.json")
+        legacy_v02_keys = self.runtime_paths.root.parent / "v0.2" / "config" / "api_key.json"
+        self.secret_store.import_plaintext(legacy_v02_keys)
 
         # Qt window geometry is already expressed in logical pixels. Select a
         # readability tier from that width and never multiply Windows DPI twice.

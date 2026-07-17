@@ -7,16 +7,20 @@ from ui_system.status_bar import StatusState
 from ui_system.responsive import metrics_for_width
 
 
-def test_admin_shell_uses_native_window_and_responsive_regions(qtbot):
+def test_admin_shell_uses_custom_windows_frame_and_responsive_regions(qtbot):
     shell = AppShell("admin", {"username": "admin", "display_name": "管理员"})
     qtbot.addWidget(shell)
     shell.resize(1366, 768)
     shell.show()
     qtbot.wait(20)
     metrics = metrics_for_width(1366)
-    assert not shell.windowFlags() & Qt.FramelessWindowHint
+    assert shell.windowFlags() & Qt.FramelessWindowHint
+    assert shell.title_bar.objectName() == "WindowTitleBar"
+    assert shell.title_bar.minimize_button.accessibleName() == "最小化"
+    assert shell.title_bar.maximize_button.accessibleName() in {"最大化", "还原"}
+    assert shell.title_bar.close_button.accessibleName() == "关闭"
     assert shell.navigation.width() == metrics.navigation_width
-    assert shell.system_status.height() >= 38
+    assert shell.system_status.height() >= 56
     assert shell.property("layoutTier") == "compact"
 
 
@@ -52,5 +56,7 @@ def test_system_status_uses_dot_title_and_detail(qtbot):
     qtbot.addWidget(shell)
     shell.system_status.set_status("camera", StatusState.READY, "已连接")
     indicator = shell.system_status.indicators["camera"]
+    assert shell.system_status.rail.objectName() == "SystemStatusRail"
+    assert indicator.objectName() == "SystemStatusChip"
     assert indicator.property("state") == "ready"
     assert indicator.detail.text() == "已连接"

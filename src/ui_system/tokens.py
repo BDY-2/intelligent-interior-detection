@@ -45,7 +45,7 @@ class SpacingTokens:
 class SizeTokens:
     app_bar_height: int = 48
     navigation_width: int = 188
-    status_bar_height: int = 38
+    status_bar_height: int = 60
     control_height: int = 42
     result_panel_width: int = 270
     table_row_height: int = 44
@@ -61,7 +61,7 @@ class SizeTokens:
 
 @dataclass(frozen=True)
 class TypographyTokens:
-    family: str = "Microsoft YaHei UI"
+    family: str = "Microsoft YaHei"
     caption: int = 13
     body: int = 15
     control: int = 15

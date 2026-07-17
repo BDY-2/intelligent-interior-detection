@@ -444,6 +444,8 @@ class AgentOrchestrator:
 
     def set_embed_key(self, key: str):
         self.embed_key = key
+        if self.rag_service is not None:
+            self.rag_service.set_api_key(key)
 
     def set_rag_service(self, rag_service):
         """设置 RAG 知识检索服务"""

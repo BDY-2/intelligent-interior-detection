@@ -68,6 +68,9 @@ class AIAnalysisWorkspace(QWidget):
             self.agent.addItem(item["display"], item["name"])
         controls.addWidget(self.agent)
         controls.addStretch()
+        self.api_status = QLabel()
+        self.api_status.setObjectName("AnalysisApiStatus")
+        controls.addWidget(self.api_status)
         self.settings_button = GhostButton("API 设置")
         self.settings_button.clicked.connect(self._open_key_settings)
         controls.addWidget(self.settings_button)
@@ -87,6 +90,7 @@ class AIAnalysisWorkspace(QWidget):
         )
         self.question.setMaximumHeight(96)
         layout.addWidget(self.question)
+        self._refresh_api_status()
         apply_soft_shadow(panel, blur_radius=22, y_offset=5, alpha=18)
         return panel
 
@@ -176,7 +180,7 @@ class AIAnalysisWorkspace(QWidget):
     def submit(self):
         question = self.question.toPlainText().strip()
         if not question: self.feedback.set_message(FeedbackLevel.WARNING, "请输入质量问题"); return
-        if not self.orchestrator.is_configured(): self.feedback.set_message(FeedbackLevel.ERROR, "API Key 未配置", "质量分析当前不可执行", "请在系统凭据库中配置 deepseek_api_key"); return
+        if not self.orchestrator.is_configured(): self.feedback.set_message(FeedbackLevel.ERROR, "API Key 未配置", "质量分析当前不可执行", "点击本页的“API 设置”录入 DeepSeek Key"); return
         self.last_request = (question, self.agent.currentData()); self.run_button.setEnabled(False); self.cancel_button.setEnabled(True); self.feedback.set_message(FeedbackLevel.INFO, "分析正在运行", "数据查询和网络请求在后台执行")
         self.task.start(lambda: self.orchestrator.chat(question, self.agent.currentData(), []))
 
@@ -185,19 +189,44 @@ class AIAnalysisWorkspace(QWidget):
         self.store.set("embedding_api_key", embedding_key.strip())
         self.orchestrator.set_api_key(llm_key.strip())
         self.orchestrator.set_embed_key(embedding_key.strip())
+        if hasattr(self, "api_status"):
+            self._refresh_api_status()
+
+    def _refresh_api_status(self) -> None:
+        llm_ready = self.orchestrator.is_configured()
+        embedding_ready = bool(self.orchestrator.embed_key)
+        self.api_status.setText(
+            f"大模型 {'已配置' if llm_ready else '未配置'}  ·  "
+            f"向量 {'已配置' if embedding_ready else '未配置'}"
+        )
+        self.api_status.setProperty(
+            "state", "ready" if llm_ready and embedding_ready else "warning"
+        )
+        self.api_status.style().unpolish(self.api_status)
+        self.api_status.style().polish(self.api_status)
 
     def _open_key_settings(self):
-        dialog = QDialog(self); dialog.setWindowTitle("质量分析 API 设置"); dialog.setFixedWidth(440)
-        form = QFormLayout(dialog); llm = QLineEdit(); llm.setEchoMode(QLineEdit.Password); llm.setPlaceholderText("输入 DeepSeek API Key")
-        embedding = QLineEdit(); embedding.setEchoMode(QLineEdit.Password); embedding.setPlaceholderText("可留空，默认使用同一 Key")
-        form.addRow("分析 Key", llm); form.addRow("向量 Key", embedding)
+        dialog = QDialog(self); dialog.setWindowTitle("质量分析 API 设置"); dialog.setFixedWidth(560)
+        form = QFormLayout(dialog)
+        llm_base = QLineEdit("https://api.deepseek.com"); llm_base.setReadOnly(True)
+        llm_model = QLineEdit("deepseek-chat"); llm_model.setReadOnly(True)
+        embed_base = QLineEdit("https://api.siliconflow.cn/v1"); embed_base.setReadOnly(True)
+        embed_model = QLineEdit("BAAI/bge-large-zh-v1.5"); embed_model.setReadOnly(True)
+        llm = QLineEdit(); llm.setEchoMode(QLineEdit.Password); llm.setPlaceholderText("输入 DeepSeek API Key")
+        llm.setText(self.store.get("deepseek_api_key") or "")
+        embedding = QLineEdit(); embedding.setEchoMode(QLineEdit.Password); embedding.setPlaceholderText("输入 SiliconFlow API Key")
+        embedding.setText(self.store.get("embedding_api_key") or "")
+        form.addRow("大模型地址", llm_base); form.addRow("大模型", llm_model)
+        form.addRow("DeepSeek Key", llm)
+        form.addRow("向量地址", embed_base); form.addRow("向量模型", embed_model)
+        form.addRow("SiliconFlow Key", embedding)
         buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel); buttons.accepted.connect(dialog.accept); buttons.rejected.connect(dialog.reject); form.addRow(buttons)
         if dialog.exec_():
             key = llm.text().strip()
             if not key:
                 self.feedback.set_message(FeedbackLevel.WARNING, "API Key 未保存", "分析 Key 不能为空")
                 return
-            self.configure_keys(key, embedding.text().strip() or key)
+            self.configure_keys(key, embedding.text().strip())
             self.feedback.set_message(FeedbackLevel.SUCCESS, "API Key 已安全保存", "凭据已写入 Windows 凭据库")
 
     def _done(self, result):

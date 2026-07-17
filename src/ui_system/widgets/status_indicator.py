@@ -1,10 +1,10 @@
 from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QHBoxLayout, QLabel, QWidget
+from PyQt5.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from ..tokens import COLORS, SPACING
 
 
-class StatusIndicator(QWidget):
+class StatusIndicator(QFrame):
     COLORS_BY_STATE = {
         "unknown": COLORS.text_tertiary,
         "ready": COLORS.success,
@@ -16,8 +16,9 @@ class StatusIndicator(QWidget):
     def __init__(self, title: str, parent=None):
         super().__init__(parent)
         self.setProperty("state", "unknown")
+        self.setAccessibleName(title)
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setContentsMargins(8, 3, 8, 3)
         layout.setSpacing(SPACING.xs)
 
         self.dot = QLabel()
@@ -25,9 +26,11 @@ class StatusIndicator(QWidget):
         layout.addWidget(self.dot, 0, Qt.AlignVCenter)
 
         self.title = QLabel(title)
+        self.title.setProperty("statusTitle", True)
         layout.addWidget(self.title)
 
         self.detail = QLabel("未检查")
+        self.detail.setProperty("statusDetail", True)
         self.detail.setProperty("muted", True)
         layout.addWidget(self.detail)
         self._paint_dot("unknown")

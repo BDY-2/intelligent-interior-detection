@@ -22,6 +22,7 @@ from .responsive import ResponsiveMetrics, metrics_for_width
 from .status_bar import SystemStatusBar
 from .theme import build_stylesheet
 from .tokens import COLORS, SPACING
+from .window_title_bar import WindowTitleBar, is_windows_hit_test, windows_resize_hit_test
 
 
 @dataclass(frozen=True)
@@ -52,6 +53,7 @@ class AppShell(QMainWindow):
         self._nav_sections = set()
         self._metrics = metrics_for_width(1920)
         self.setWindowTitle("智能内饰识别 · 质量工作台")
+        self.setWindowFlag(Qt.FramelessWindowHint, True)
         self.setMinimumSize(1180, 720)
         self._build()
         self._apply_responsive_metrics(self._metrics, force=True)
@@ -64,9 +66,19 @@ class AppShell(QMainWindow):
         surface = QWidget()
         surface.setObjectName("AppSurface")
         self.setCentralWidget(surface)
-        root = QHBoxLayout(surface)
+        root = QVBoxLayout(surface)
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
+
+        self.title_bar = WindowTitleBar(self.windowTitle())
+        root.addWidget(self.title_bar)
+
+        body = QFrame()
+        body.setObjectName("AppBody")
+        body_layout = QHBoxLayout(body)
+        body_layout.setContentsMargins(0, 0, 0, 0)
+        body_layout.setSpacing(0)
+        root.addWidget(body, 1)
 
         self.navigation = QFrame()
         self.navigation.setObjectName("AppNavigation")
@@ -81,7 +93,7 @@ class AppShell(QMainWindow):
         self.nav_insert_index = nav.count()
         nav.addStretch()
         nav.addWidget(self._build_profile_card())
-        root.addWidget(self.navigation)
+        body_layout.addWidget(self.navigation)
 
         content = QFrame()
         content.setObjectName("AppContent")
@@ -92,7 +104,9 @@ class AppShell(QMainWindow):
         content_layout.addWidget(self.stack, 1)
         self.system_status = SystemStatusBar()
         content_layout.addWidget(self.system_status)
-        root.addWidget(content, 1)
+        body_layout.addWidget(content, 1)
+
+        self.title_bar.attach_window_state()
 
         self.timer = QTimer(self)
         self.timer.timeout.connect(self._update_time)
@@ -210,6 +224,7 @@ class AppShell(QMainWindow):
         self._metrics = metrics
         self.setProperty("layoutTier", metrics.tier.value)
         self.navigation.setFixedWidth(metrics.navigation_width)
+        self.title_bar.apply_responsive_metrics(metrics)
         self.system_status.apply_responsive_metrics(metrics)
         for button in self._buttons.values():
             button.setMinimumHeight(metrics.control_height)
@@ -234,6 +249,18 @@ class AppShell(QMainWindow):
         QFrame#AppNavigation {{
             background: {COLORS.sidebar}; border-right: 1px solid #D4DAE1;
         }}
+        QFrame#WindowTitleBar {{
+            background: rgba(248,250,252,242); border-bottom: 1px solid #D8DDE3;
+        }}
+        QLabel#WindowTitleMark {{
+            color: white; background: {COLORS.primary}; border-radius: 7px;
+            font-size: {metrics.caption_font}px; font-weight: 700;
+        }}
+        QLabel#WindowTitleText {{ font-size: {metrics.caption_font}px; font-weight: 600; color: #27313C; }}
+        QLabel#WindowTitleContext {{
+            color: {COLORS.text_secondary}; background: #E9EDF2; border-radius: 7px;
+            padding: 2px 7px; font-size: {metrics.caption_font}px;
+        }}
         QFrame#AppBrand {{ background: transparent; border: 0; }}
         QLabel#AppBrandMark {{
             color: white; background: {COLORS.primary}; border-radius: 10px;
@@ -256,17 +283,25 @@ class AppShell(QMainWindow):
             background: {COLORS.sidebar_hover}; color: #24303C;
         }}
         QFrame#AppNavigation QPushButton[navItem='true'][current='true'] {{
-            background: {COLORS.sidebar_selected}; color: #102B46; font-weight: 650;
+            background: {COLORS.sidebar_selected}; color: #102B46; font-weight: 600;
             border: 1px solid #DEE3E8;
         }}
         QFrame#AppProfileCard {{
             background: rgba(255,255,255,158); border: 1px solid #DDE2E7;
             border-radius: 12px;
         }}
-        QLabel#AppProfileName {{ font-weight: 650; }}
+        QLabel#AppProfileName {{ font-weight: 600; }}
         QPushButton#AppLogoutButton {{ min-height: {max(34, metrics.control_height - 6)}px; }}
         QFrame#AppContent {{ background: transparent; border: 0; }}
+        QFrame#AppBody {{ background: transparent; border: 0; }}
         """
+
+    def nativeEvent(self, event_type, message):
+        if is_windows_hit_test(event_type, message):
+            result = windows_resize_hit_test(self)
+            if result is not None:
+                return result
+        return super().nativeEvent(event_type, message)
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

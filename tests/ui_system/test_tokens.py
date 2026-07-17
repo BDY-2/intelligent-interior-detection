@@ -21,10 +21,11 @@ def test_apple_industrial_palette_is_semantic():
 
 
 def test_geometry_and_type_scale_follow_approved_spec():
+    assert TYPOGRAPHY.family == "Microsoft YaHei"
     assert tuple(vars(SPACING).values()) == (4, 8, 12, 16, 24, 32)
     assert SIZES.app_bar_height == 48
     assert SIZES.navigation_width == 188
-    assert SIZES.status_bar_height == 38
+    assert SIZES.status_bar_height == 60
     assert SIZES.control_height == 42
     assert SIZES.result_panel_width == 270
     assert SIZES.table_row_height == 44
