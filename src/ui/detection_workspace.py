@@ -5,7 +5,18 @@ from enum import Enum
 from pathlib import Path
 
 from PyQt5.QtCore import Qt, pyqtSignal
-from PyQt5.QtWidgets import QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QLineEdit, QMessageBox, QSplitter, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import (
+    QComboBox,
+    QFileDialog,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QMessageBox,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
 
 from camera.camera_factory import create_camera
 from camera.camera_types import CameraFrame, CameraSettings
@@ -15,8 +26,8 @@ from ui.camera_settings_dialog import CameraSettingsDialog
 from ui.preview_widget import PreviewWidget
 from ui.result_panel import ResultPanel
 from ui_system.feedback import FeedbackLevel, InlineFeedback
-from ui_system.tokens import COLORS
-from ui_system.widgets.buttons import PrimaryButton, SecondaryButton
+from ui_system.tokens import COLORS, SIZES, SPACING, TYPOGRAPHY
+from ui_system.widgets.buttons import GhostButton, PrimaryButton, SecondaryButton
 from utils.config_loader import load_model_config
 from utils.image_io import read_bgr
 
@@ -43,36 +54,171 @@ class DetectionWorkspace(QWidget):
         self._build_ui(); self._inference_ready.connect(self._apply_inference)
 
     def _build_ui(self):
-        root = QVBoxLayout(self); root.setContentsMargins(12, 10, 12, 10); root.setSpacing(8)
-        toolbar = QFrame(); toolbar.setObjectName("DetectionToolbar"); toolbar.setStyleSheet(f"QFrame#DetectionToolbar{{background:white;border:1px solid {COLORS.border};}}")
-        self.toolbar = toolbar
-        controls = QHBoxLayout(toolbar); controls.setContentsMargins(10, 6, 10, 6); controls.setSpacing(8)
-        controls.addWidget(QLabel("输入")); self.mode_combo = QComboBox()
-        self.mode_combo.addItem("图片文件", InputMode.IMAGE); self.mode_combo.addItem("模拟相机", InputMode.MOCK_CAMERA); self.mode_combo.addItem("海康相机", InputMode.HIKROBOT_CAMERA)
-        self.mode_combo.currentIndexChanged.connect(lambda: self.set_mode(self.mode_combo.currentData())); controls.addWidget(self.mode_combo)
-        controls.addWidget(QLabel("车型")); self.vehicle_combo = QComboBox(); self.vehicle_combo.addItems(self.model_config.get("models", {}).keys()); self.vehicle_combo.currentTextChanged.connect(self._load_contents); controls.addWidget(self.vehicle_combo)
-        controls.addWidget(QLabel("检测内容")); self.content_combo = QComboBox(); controls.addWidget(self.content_combo); self._load_contents()
-        controls.addWidget(QLabel("工位")); self.workstation = QLineEdit(); self.workstation.setPlaceholderText("例如 3号工位-A座垫"); self.workstation.setMinimumWidth(170); controls.addWidget(self.workstation)
-        self.select_button = SecondaryButton("选择图片"); self.select_button.clicked.connect(self._select_source); controls.addWidget(self.select_button)
-        self.settings_button = SecondaryButton("相机设置"); self.settings_button.clicked.connect(self._show_settings); controls.addWidget(self.settings_button)
-        self.start_button = PrimaryButton("开始检测"); self.start_button.clicked.connect(self.start); controls.addWidget(self.start_button)
-        self.pause_button = SecondaryButton("暂停"); self.pause_button.clicked.connect(self.pause); self.pause_button.setEnabled(False); controls.addWidget(self.pause_button)
-        self.stop_button = SecondaryButton("停止"); self.stop_button.clicked.connect(self.stop); self.stop_button.setEnabled(False); controls.addWidget(self.stop_button)
-        root.addWidget(toolbar)
-
-        status = QFrame(); status.setObjectName("DetectionStatusStrip"); status.setFixedHeight(34); status.setStyleSheet(f"QFrame#DetectionStatusStrip{{background:#EEF2F5;border:1px solid {COLORS.border};}}")
-        self.status_strip = status
-        status_layout = QHBoxLayout(status); status_layout.setContentsMargins(10, 0, 10, 0)
-        self.device_status = QLabel("输入：图片文件"); self.fps_status = QLabel("FPS：—"); self.parameter_status = QLabel("曝光：自动  增益：自动"); self.model_status = QLabel("模型：就绪")
-        for label in (self.device_status, self.fps_status, self.parameter_status, self.model_status): status_layout.addWidget(label)
-        status_layout.addStretch(); root.addWidget(status)
-
-        self.feedback = InlineFeedback(); root.addWidget(self.feedback)
-        splitter = QSplitter(Qt.Horizontal); self.content_splitter = splitter
-        self.preview = PreviewWidget(); splitter.addWidget(self.preview)
-        self.result_panel = ResultPanel(); splitter.addWidget(self.result_panel)
-        splitter.setStretchFactor(0, 74); splitter.setStretchFactor(1, 26); splitter.setSizes([1000, 260]); root.addWidget(splitter, 1)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        root.setSpacing(SPACING.sm)
+        root.addWidget(self._build_command_area())
+        root.addWidget(self._build_status_strip())
+        self.feedback = InlineFeedback()
+        root.addWidget(self.feedback)
+        root.addWidget(self._build_content_area(), 1)
         self._sync_mode_ui()
+
+    def _build_command_area(self) -> QFrame:
+        toolbar = QFrame()
+        toolbar.setObjectName("DetectionToolbar")
+        toolbar.setStyleSheet(
+            f"QFrame#DetectionToolbar{{background:{COLORS.surface};"
+            f"border:1px solid {COLORS.separator};border-radius:{SIZES.radius_panel}px;}}"
+            "QFrame#DetectionToolbar QFrame[commandGroup='true']{background:transparent;border:0;}"
+        )
+        self.toolbar = toolbar
+        controls = QHBoxLayout(toolbar)
+        controls.setContentsMargins(SPACING.md, SPACING.sm, SPACING.md, SPACING.sm)
+        controls.setSpacing(SPACING.lg)
+
+        self.source_group = QFrame()
+        self.source_group.setObjectName("DetectionSourceGroup")
+        self.source_group.setProperty("commandGroup", True)
+        source_layout = QVBoxLayout(self.source_group)
+        source_layout.setContentsMargins(0, 0, 0, 0)
+        source_layout.setSpacing(SPACING.xs)
+        source_layout.addWidget(self._group_title("输入源"))
+        source_controls = QHBoxLayout()
+        source_controls.setSpacing(SPACING.sm)
+        self.mode_combo = QComboBox()
+        self.mode_combo.setMinimumWidth(112)
+        self.mode_combo.addItem("图片文件", InputMode.IMAGE)
+        self.mode_combo.addItem("模拟相机", InputMode.MOCK_CAMERA)
+        self.mode_combo.addItem("海康相机", InputMode.HIKROBOT_CAMERA)
+        self.mode_combo.currentIndexChanged.connect(
+            lambda: self.set_mode(self.mode_combo.currentData())
+        )
+        source_controls.addWidget(self.mode_combo)
+        self.select_button = SecondaryButton("选择图片")
+        self.select_button.clicked.connect(self._select_source)
+        source_controls.addWidget(self.select_button)
+        source_layout.addLayout(source_controls)
+        controls.addWidget(self.source_group)
+
+        self.context_group = QFrame()
+        self.context_group.setObjectName("DetectionContextGroup")
+        self.context_group.setProperty("commandGroup", True)
+        context_layout = QVBoxLayout(self.context_group)
+        context_layout.setContentsMargins(0, 0, 0, 0)
+        context_layout.setSpacing(SPACING.xs)
+        context_layout.addWidget(self._group_title("检测上下文"))
+        context_controls = QHBoxLayout()
+        context_controls.setSpacing(SPACING.sm)
+        self.vehicle_combo = QComboBox()
+        self.vehicle_combo.setAccessibleName("车型")
+        self.vehicle_combo.addItems(self.model_config.get("models", {}).keys())
+        self.vehicle_combo.currentTextChanged.connect(self._load_contents)
+        context_controls.addWidget(self.vehicle_combo)
+        self.content_combo = QComboBox()
+        self.content_combo.setAccessibleName("检测内容")
+        self.content_combo.setMinimumWidth(112)
+        context_controls.addWidget(self.content_combo)
+        self.workstation = QLineEdit()
+        self.workstation.setAccessibleName("工位")
+        self.workstation.setPlaceholderText("工位，例如 3号-A座垫")
+        self.workstation.setMinimumWidth(150)
+        context_controls.addWidget(self.workstation)
+        context_layout.addLayout(context_controls)
+        controls.addWidget(self.context_group, 1)
+        self._load_contents()
+
+        self.action_group = QFrame()
+        self.action_group.setObjectName("DetectionActionGroup")
+        self.action_group.setProperty("commandGroup", True)
+        action_layout = QVBoxLayout(self.action_group)
+        action_layout.setContentsMargins(0, 0, 0, 0)
+        action_layout.setSpacing(SPACING.xs)
+        action_layout.addWidget(self._group_title("运行"))
+        action_controls = QHBoxLayout()
+        action_controls.setSpacing(SPACING.xs)
+        self.settings_button = GhostButton("相机设置")
+        self.settings_button.clicked.connect(self._show_settings)
+        action_controls.addWidget(self.settings_button)
+        self.start_button = PrimaryButton("开始检测")
+        self.start_button.clicked.connect(self.start)
+        action_controls.addWidget(self.start_button)
+        self.pause_button = SecondaryButton("暂停")
+        self.pause_button.clicked.connect(self.pause)
+        self.pause_button.setEnabled(False)
+        action_controls.addWidget(self.pause_button)
+        self.stop_button = SecondaryButton("停止")
+        self.stop_button.clicked.connect(self.stop)
+        self.stop_button.setEnabled(False)
+        action_controls.addWidget(self.stop_button)
+        action_layout.addLayout(action_controls)
+        controls.addWidget(self.action_group)
+        return toolbar
+
+    def _build_status_strip(self) -> QFrame:
+        status = QFrame()
+        status.setObjectName("DetectionStatusStrip")
+        status.setFixedHeight(SIZES.status_bar_height)
+        status.setStyleSheet(
+            f"QFrame#DetectionStatusStrip{{background:{COLORS.surface_subtle};"
+            f"border:1px solid {COLORS.separator};border-radius:{SIZES.radius_control}px;}}"
+        )
+        self.status_strip = status
+        status_layout = QHBoxLayout(status)
+        status_layout.setContentsMargins(SPACING.md, 0, SPACING.md, 0)
+        status_layout.setSpacing(SPACING.lg)
+        self.device_status = QLabel("输入：图片文件")
+        self.fps_status = QLabel("FPS：—")
+        self.parameter_status = QLabel("曝光：自动 · 增益：自动")
+        self.model_status = QLabel("模型：就绪")
+        for label in (
+            self.device_status,
+            self.fps_status,
+            self.parameter_status,
+            self.model_status,
+        ):
+            status_layout.addWidget(label)
+        status_layout.addStretch()
+        return status
+
+    def _build_content_area(self) -> QSplitter:
+        splitter = QSplitter(Qt.Horizontal)
+        splitter.setChildrenCollapsible(False)
+        self.content_splitter = splitter
+        self.preview = PreviewWidget()
+        splitter.addWidget(self.preview)
+
+        self.result_container = QWidget()
+        result_layout = QHBoxLayout(self.result_container)
+        result_layout.setContentsMargins(0, 0, 0, 0)
+        result_layout.setSpacing(0)
+        result_layout.addStretch()
+        self.result_panel = ResultPanel()
+        result_layout.addWidget(self.result_panel)
+        result_layout.addStretch()
+        splitter.addWidget(self.result_container)
+        splitter.setStretchFactor(0, 74)
+        splitter.setStretchFactor(1, 26)
+        splitter.setSizes([740, 260])
+        return splitter
+
+    @staticmethod
+    def _group_title(text: str) -> QLabel:
+        label = QLabel(text)
+        label.setProperty("muted", True)
+        font = label.font()
+        font.setPointSize(TYPOGRAPHY.caption)
+        font.setWeight(600)
+        label.setFont(font)
+        return label
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "content_splitter"):
+            return
+        total = max(1, self.content_splitter.width() - self.content_splitter.handleWidth())
+        preview_width = round(total * self.preview_ratio_target)
+        self.content_splitter.setSizes([preview_width, total - preview_width])
 
     def _load_contents(self):
         vehicle = self.vehicle_combo.currentText(); self.content_combo.clear(); self.content_combo.addItems(self.model_config.get("models", {}).get(vehicle, {}).keys())

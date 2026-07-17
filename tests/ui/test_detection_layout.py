@@ -2,6 +2,7 @@ import numpy as np
 
 from ui.detection_workspace import DetectionWorkspace, InputMode
 from ui.preview_widget import PreviewWidget
+from ui.result_panel import ResultPanel
 
 
 def test_detection_workspace_uses_74_percent_preview_target(qtbot):
@@ -35,3 +36,37 @@ def test_switching_mode_clears_stale_result(qtbot):
     workspace.result_panel.set_result({"label_text": "合格", "confidence": .9, "inference_time_ms": 12})
     workspace.set_mode(InputMode.MOCK_CAMERA)
     assert workspace.result_panel.state == "waiting"
+
+
+def test_detection_layout_keeps_preview_dominant_at_1366(qtbot):
+    workspace = DetectionWorkspace()
+    qtbot.addWidget(workspace)
+    workspace.resize(1180, 696)
+    workspace.show()
+    qtbot.wait(30)
+    sizes = workspace.content_splitter.sizes()
+    assert workspace.start_button.isVisible()
+    assert workspace.result_panel.isVisible()
+    assert 0.72 <= sizes[0] / sum(sizes) <= 0.76
+    assert 232 <= workspace.result_panel.width() <= 300
+
+
+def test_detection_controls_are_grouped_by_purpose(qtbot):
+    workspace = DetectionWorkspace()
+    qtbot.addWidget(workspace)
+    assert workspace.source_group.objectName() == "DetectionSourceGroup"
+    assert workspace.context_group.objectName() == "DetectionContextGroup"
+    assert workspace.action_group.objectName() == "DetectionActionGroup"
+
+
+def test_result_panel_exposes_semantic_state(qtbot):
+    panel = ResultPanel()
+    qtbot.addWidget(panel)
+    panel.set_result(
+        {"class_name": "standard1", "label_text": "合格", "confidence": .93}
+    )
+    assert panel.property("state") == "pass"
+    assert panel.verdict.text() == "合格"
+    panel.clear("输入模式已切换")
+    assert panel.property("state") == "waiting"
+    assert panel.hint.text() == "输入模式已切换"
