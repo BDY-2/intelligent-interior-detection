@@ -12,6 +12,17 @@ class _Button(QPushButton):
         self.setMinimumHeight(SIZES.control_height)
 
 
-class PrimaryButton(_Button): variant = "primary"
-class SecondaryButton(_Button): variant = "secondary"
-class DangerButton(_Button): variant = "danger"
+class PrimaryButton(_Button):
+    variant = "primary"
+
+
+class SecondaryButton(_Button):
+    variant = "secondary"
+
+
+class DangerButton(_Button):
+    variant = "danger"
+
+
+class GhostButton(_Button):
+    variant = "ghost"
