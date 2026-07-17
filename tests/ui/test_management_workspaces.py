@@ -5,6 +5,7 @@ from services.stats_service import StatsService
 from ui.data_management_workspace import DataManagementWorkspace
 from ui.statistics_workspace import StatisticsWorkspace
 from ui.user_management_workspace import UserManagementWorkspace
+from ui_system.responsive import STANDARD_METRICS
 from utils.config_loader import load_model_config
 
 
@@ -37,3 +38,5 @@ def test_user_workspace_promotes_add_user_action(qtbot, temp_db):
     qtbot.addWidget(page)
     assert page.add_user_button.property("variant") == "primary"
     assert page.user_table.alternatingRowColors()
+    page.user_table.apply_responsive_metrics(STANDARD_METRICS)
+    assert page.user_table.verticalHeader().defaultSectionSize() >= 50

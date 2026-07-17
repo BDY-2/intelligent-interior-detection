@@ -1,7 +1,6 @@
 """知识库管理 Tab — 统一管理 JSON 标准 / Excel BOM / CSV 文档"""
 
 import os, json, sys, shutil, logging, traceback
-from datetime import datetime
 
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
@@ -12,7 +11,10 @@ from PyQt5.QtWidgets import (
 )
 from PyQt5.QtCore import Qt
 
+from ui_system.effects import apply_soft_shadow
 from ui_system.page_header import PageHeader
+from ui_system.responsive import ResponsiveMetrics
+from ui_system.responsive_layout import apply_panel_layout, apply_workspace_layout
 from ui_system.tokens import SPACING
 from ui_system.widgets.buttons import DangerButton, GhostButton, PrimaryButton, SecondaryButton
 from ui_system.widgets.empty_state import EmptyState
@@ -21,12 +23,7 @@ log = logging.getLogger("knowledge_tab")
 
 # ── 调试日志：写入项目根目录 ──
 def _debug_log(msg: str):
-    try:
-        log_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
-        with open(os.path.join(log_dir, "knowledge_debug.log"), "a", encoding="utf-8") as f:
-            f.write(f"[{datetime.now().strftime('%H:%M:%S')}] {msg}\n")
-    except Exception as exc:
-        log.warning("Knowledge debug log write failed: %s", exc)
+    log.debug(msg)
 
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 KNOWLEDGE_DIR = os.path.join(PROJECT_ROOT, "knowledge")
@@ -53,6 +50,7 @@ class KnowledgeTab(QWidget):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
+        self.root_layout = layout
         layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
         layout.setSpacing(SPACING.md)
         layout.addWidget(
@@ -63,9 +61,11 @@ class KnowledgeTab(QWidget):
         self.content_splitter.setChildrenCollapsible(False)
 
         left = QFrame()
+        self.sources_panel = left
         left.setObjectName("KnowledgeSourcesPanel")
         left.setProperty("panel", True)
         left_layout = QVBoxLayout(left)
+        self.sources_layout = left_layout
         left_layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
         left_layout.setSpacing(SPACING.sm)
 
@@ -77,6 +77,7 @@ class KnowledgeTab(QWidget):
         left_layout.addWidget(self.file_list, 1)
 
         btn_row = QHBoxLayout()
+        self.source_actions_layout = btn_row
         btn_row.setSpacing(SPACING.xs)
         self.btn_new = SecondaryButton("新增标准")
         self.btn_new.setToolTip("新建车型质检标准 JSON")
@@ -113,6 +114,7 @@ class KnowledgeTab(QWidget):
         self.detail_panel.setObjectName("KnowledgeDetailPanel")
         self.detail_panel.setProperty("panel", True)
         right_layout = QVBoxLayout(self.detail_panel)
+        self.detail_layout = right_layout
         right_layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.lg)
 
         self.stack = QStackedWidget()
@@ -141,6 +143,8 @@ class KnowledgeTab(QWidget):
         self.content_splitter.setStretchFactor(1, 70)
         self.content_splitter.setSizes([300, 700])
         layout.addWidget(self.content_splitter, 1)
+        apply_soft_shadow(left, blur_radius=22, y_offset=5, alpha=18)
+        apply_soft_shadow(self.detail_panel, blur_radius=22, y_offset=5, alpha=18)
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
@@ -154,6 +158,7 @@ class KnowledgeTab(QWidget):
         """JSON 标准编辑面板"""
         page = QWidget()
         layout = QVBoxLayout(page)
+        self.json_editor_layout = layout
 
         # 基本信息
         info_group = QGroupBox("基本信息")
@@ -207,6 +212,7 @@ class KnowledgeTab(QWidget):
         """Excel/CSV 表格预览面板"""
         page = QWidget()
         layout = QVBoxLayout(page)
+        self.table_preview_layout = layout
 
         self.table_info = QLabel()
         self.table_info.setStyleSheet("font-weight: bold; font-size: 13px; margin-bottom: 4px;")
@@ -223,6 +229,16 @@ class KnowledgeTab(QWidget):
         self.table.horizontalHeader().setStretchLastSection(True)
         layout.addWidget(self.table, 1)
         return page
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        apply_workspace_layout(self.root_layout, metrics)
+        apply_panel_layout(self.sources_layout, metrics, dense=True)
+        apply_panel_layout(self.detail_layout, metrics, dense=False)
+        self.source_actions_layout.setSpacing(max(6, metrics.content_gap - 6))
+        for layout in (self.json_editor_layout, self.table_preview_layout):
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(metrics.content_gap)
+        self.sources_panel.setMinimumWidth(280 if metrics.body_font >= 15 else 250)
 
     # ═══════════════════════════════════════════════════════════
     # 列表刷新

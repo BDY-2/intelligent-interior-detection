@@ -10,8 +10,11 @@ from services.stats_service import StatsService
 from ui.charts.bar_chart import BarChart
 from ui.charts.line_chart import LineChart
 from ui.charts.pie_chart import PieChart
+from ui_system.effects import apply_soft_shadow
 from ui_system.page_header import PageHeader
-from ui_system.tokens import COLORS, SPACING, TYPOGRAPHY
+from ui_system.responsive import ResponsiveMetrics
+from ui_system.responsive_layout import apply_panel_layout, apply_workspace_layout
+from ui_system.tokens import COLORS, SPACING
 from ui_system.widgets.buttons import PrimaryButton
 from ui_system.widgets.section import Section
 
@@ -27,13 +30,16 @@ class StatisticsTab(QWidget):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
+        self.root_layout = layout
         layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
         layout.setSpacing(SPACING.md)
         layout.addWidget(PageHeader("统计分析", "从检测数据中查看趋势、分布与人员表现"))
 
         filter_panel = QFrame()
+        self.filter_panel = filter_panel
         filter_panel.setProperty("panel", True)
         date_layout = QHBoxLayout(filter_panel)
+        self.date_layout = date_layout
         date_layout.setContentsMargins(SPACING.lg, SPACING.sm, SPACING.lg, SPACING.sm)
         date_layout.setSpacing(SPACING.sm)
         date_layout.addWidget(QLabel("统计范围"))
@@ -56,6 +62,7 @@ class StatisticsTab(QWidget):
 
         date_layout.addStretch()
         layout.addWidget(filter_panel)
+        apply_soft_shadow(filter_panel, blur_radius=22, y_offset=5, alpha=18)
 
         # 滚动区域
         scroll = QScrollArea()
@@ -63,11 +70,13 @@ class StatisticsTab(QWidget):
         scroll.setFrameShape(QFrame.NoFrame)
         scroll_content = QWidget()
         scroll_layout = QVBoxLayout(scroll_content)
+        self.scroll_layout = scroll_layout
         scroll_layout.setContentsMargins(0, 0, SPACING.xs, 0)
         scroll_layout.setSpacing(SPACING.md)
 
         # KPI 卡片行
         kpi_layout = QHBoxLayout()
+        self.kpi_layout = kpi_layout
         kpi_layout.setSpacing(SPACING.md)
 
         self.card_total = self._make_kpi_card("检测总数", "0", COLORS.primary)
@@ -93,6 +102,7 @@ class StatisticsTab(QWidget):
         scroll_layout.addWidget(trend_section)
 
         charts_row = QHBoxLayout()
+        self.charts_row = charts_row
         charts_row.setSpacing(SPACING.md)
         vehicle_section = Section("车型分布")
         self.bar_vehicle = BarChart()
@@ -116,14 +126,15 @@ class StatisticsTab(QWidget):
     def _make_kpi_card(self, label: str, value: str, accent_color: str) -> QFrame:
         card = QFrame()
         card.setObjectName("KpiCard")
+        card.setProperty("panel", True)
         card.setStyleSheet(
             f"""QFrame#KpiCard {{
                 background-color: {COLORS.surface};
-                border: 1px solid {COLORS.separator};
-                border-left: 4px solid {accent_color};
-                border-radius: 8px;
+                border: 1px solid #E2E6EA;
+                border-radius: 14px;
             }}"""
         )
+        apply_soft_shadow(card, blur_radius=20, y_offset=4, alpha=16)
         card.setFixedHeight(88)
         vbox = QVBoxLayout(card)
         vbox.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
@@ -131,10 +142,7 @@ class StatisticsTab(QWidget):
 
         value_label = QLabel(value)
         value_label.setObjectName("kpiValue")
-        value_font = value_label.font()
-        value_font.setPointSize(TYPOGRAPHY.verdict)
-        value_font.setWeight(600)
-        value_label.setFont(value_font)
+        value_label.setProperty("role", "verdict")
         value_label.setStyleSheet(f"color:{accent_color};")
         vbox.addWidget(value_label)
 
@@ -146,6 +154,21 @@ class StatisticsTab(QWidget):
         # 存储引用以便更新
         card._value_label = value_label
         return card
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        apply_workspace_layout(self.root_layout, metrics)
+        apply_panel_layout(self.date_layout, metrics, dense=True)
+        self.scroll_layout.setSpacing(metrics.content_gap)
+        self.kpi_layout.setSpacing(metrics.content_gap)
+        self.charts_row.setSpacing(metrics.content_gap)
+        for card in self.kpi_cards:
+            card.setFixedHeight(104 if metrics.body_font >= 16 else 96)
+            card.layout().setContentsMargins(
+                metrics.content_gap,
+                max(10, metrics.content_gap - 2),
+                metrics.content_gap,
+                max(10, metrics.content_gap - 2),
+            )
 
     def _update_kpi(self, card: QFrame, value: str):
         card._value_label.setText(value)

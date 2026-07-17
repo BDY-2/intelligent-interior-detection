@@ -1,11 +1,11 @@
 from ui_system.theme import build_stylesheet, install_application_font
 
 
-def test_theme_has_restrained_visuals_and_complete_control_states():
+def test_theme_has_apple_material_hierarchy_and_complete_control_states():
     css = build_stylesheet(1.0).lower()
-    assert "gradient" not in css
-    assert "border-radius: 20" not in css
-    assert "#0a66d8" in css
+    assert "qlineargradient" in css
+    assert "#007aff" in css
+    assert "font-size: 15px" in css
     for selector in (
         "qpushbutton:hover",
         "qpushbutton:pressed",
@@ -16,6 +16,10 @@ def test_theme_has_restrained_visuals_and_complete_control_states():
         "qtableview::item:selected",
     ):
         assert selector in css
+
+
+def test_legacy_dpi_argument_is_not_used_as_a_second_scale_factor():
+    assert build_stylesheet(1.0) == build_stylesheet(1.5)
 
 
 def test_application_font_can_be_loaded(qapp):

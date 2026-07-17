@@ -13,7 +13,10 @@ from PyQt5.QtCore import Qt, QDate, pyqtSignal
 from services.record_service import RecordService
 from services.audit_service import AuditService
 from ui.edit_record_dialog import EditRecordDialog
+from ui_system.effects import apply_soft_shadow
 from ui_system.page_header import PageHeader
+from ui_system.responsive import ResponsiveMetrics
+from ui_system.responsive_layout import apply_panel_layout, apply_workspace_layout
 from ui_system.tokens import SPACING
 from ui_system.widgets.buttons import GhostButton, PrimaryButton, SecondaryButton
 from ui_system.widgets.data_table import DataTable
@@ -48,6 +51,7 @@ class DataManagementTab(QWidget):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
+        self.root_layout = layout
         layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
         layout.setSpacing(SPACING.md)
 
@@ -62,12 +66,14 @@ class DataManagementTab(QWidget):
         self.filter_panel.setObjectName("RecordFilterPanel")
         self.filter_panel.setProperty("panel", True)
         filter_layout = QVBoxLayout(self.filter_panel)
+        self.filter_layout = filter_layout
         filter_layout.setContentsMargins(
             SPACING.lg, SPACING.md, SPACING.lg, SPACING.md
         )
         filter_layout.setSpacing(SPACING.sm)
 
         primary_filters = QHBoxLayout()
+        self.primary_filters = primary_filters
         primary_filters.setSpacing(SPACING.sm)
         primary_filters.addWidget(QLabel("车型"))
         self.combo_vehicle_filter = QComboBox()
@@ -88,6 +94,7 @@ class DataManagementTab(QWidget):
         filter_layout.addLayout(primary_filters)
 
         secondary_filters = QHBoxLayout()
+        self.secondary_filters = secondary_filters
         secondary_filters.setSpacing(SPACING.sm)
         secondary_filters.addWidget(QLabel("日期范围"))
         self.date_start = QDateEdit()
@@ -110,6 +117,7 @@ class DataManagementTab(QWidget):
         secondary_filters.addWidget(self.query_button)
         filter_layout.addLayout(secondary_filters)
         layout.addWidget(self.filter_panel)
+        apply_soft_shadow(self.filter_panel, blur_radius=22, y_offset=5, alpha=18)
 
         self.table = DataTable()
         self.table.setAccessibleName("检测记录")
@@ -157,6 +165,13 @@ class DataManagementTab(QWidget):
         bottom.addWidget(self.btn_next)
 
         layout.addLayout(bottom)
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        apply_workspace_layout(self.root_layout, metrics)
+        apply_panel_layout(self.filter_layout, metrics, dense=True)
+        self.primary_filters.setSpacing(max(8, metrics.content_gap - 4))
+        self.secondary_filters.setSpacing(max(8, metrics.content_gap - 4))
+        self.input_search.setMinimumWidth(260 if metrics.body_font >= 15 else 220)
 
     # ── 筛选 ──────────────────────────────────────────────
 

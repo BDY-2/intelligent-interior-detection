@@ -25,8 +25,11 @@ from services.live_detection_controller import LiveDetectionController
 from ui.camera_settings_dialog import CameraSettingsDialog
 from ui.preview_widget import PreviewWidget
 from ui.result_panel import ResultPanel
+from ui_system.effects import apply_soft_shadow
 from ui_system.feedback import FeedbackLevel, InlineFeedback
-from ui_system.tokens import COLORS, SIZES, SPACING, TYPOGRAPHY
+from ui_system.page_header import PageHeader
+from ui_system.responsive import STANDARD_METRICS, ResponsiveMetrics
+from ui_system.tokens import COLORS, SIZES, SPACING
 from ui_system.widgets.buttons import GhostButton, PrimaryButton, SecondaryButton
 from utils.config_loader import load_model_config
 from utils.image_io import read_bgr
@@ -41,7 +44,7 @@ class InputMode(str, Enum):
 class DetectionWorkspace(QWidget):
     detection_complete = pyqtSignal(dict)
     _inference_ready = pyqtSignal(dict)
-    preview_ratio_target = 0.74
+    preview_ratio_target = 0.80
 
     def __init__(self, detection_service=None, parent=None):
         super().__init__(parent)
@@ -49,14 +52,25 @@ class DetectionWorkspace(QWidget):
         self.model_config = load_model_config()
         self.mode = InputMode.IMAGE
         self.settings = CameraSettings()
+        self._metrics = STANDARD_METRICS
         self.camera_worker = None; self.controller = None; self.engine = None
         self._session_id = 0; self._selected_image = None; self._selected_path = ""; self._mock_dir = None; self._device_id = None
         self._build_ui(); self._inference_ready.connect(self._apply_inference)
 
     def _build_ui(self):
         root = QVBoxLayout(self)
-        root.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
-        root.setSpacing(SPACING.sm)
+        self.root_layout = root
+        root.setContentsMargins(
+            self._metrics.content_margin,
+            self._metrics.content_margin,
+            self._metrics.content_margin,
+            self._metrics.content_margin,
+        )
+        root.setSpacing(self._metrics.content_gap)
+        self.page_header = PageHeader(
+            "实时检测", "连接相机或选择图片，完成内饰质量判定"
+        )
+        root.addWidget(self.page_header)
         root.addWidget(self._build_command_area())
         root.addWidget(self._build_status_strip())
         self.feedback = InlineFeedback()
@@ -67,13 +81,15 @@ class DetectionWorkspace(QWidget):
     def _build_command_area(self) -> QFrame:
         toolbar = QFrame()
         toolbar.setObjectName("DetectionToolbar")
+        toolbar.setProperty("panel", True)
         toolbar.setStyleSheet(
             f"QFrame#DetectionToolbar{{background:{COLORS.surface};"
-            f"border:1px solid {COLORS.separator};border-radius:{SIZES.radius_panel}px;}}"
+            f"border:1px solid #E2E6EA;border-radius:{SIZES.radius_panel}px;}}"
             "QFrame#DetectionToolbar QFrame[commandGroup='true']{background:transparent;border:0;}"
         )
         self.toolbar = toolbar
         controls = QHBoxLayout(toolbar)
+        self.command_layout = controls
         controls.setContentsMargins(SPACING.md, SPACING.sm, SPACING.md, SPACING.sm)
         controls.setSpacing(SPACING.lg)
 
@@ -153,18 +169,20 @@ class DetectionWorkspace(QWidget):
         action_controls.addWidget(self.stop_button)
         action_layout.addLayout(action_controls)
         controls.addWidget(self.action_group)
+        apply_soft_shadow(toolbar, blur_radius=22, y_offset=5, alpha=22)
         return toolbar
 
     def _build_status_strip(self) -> QFrame:
         status = QFrame()
         status.setObjectName("DetectionStatusStrip")
-        status.setFixedHeight(SIZES.status_bar_height)
+        status.setFixedHeight(max(SIZES.status_bar_height, self._metrics.control_height - 4))
         status.setStyleSheet(
             f"QFrame#DetectionStatusStrip{{background:{COLORS.surface_subtle};"
             f"border:1px solid {COLORS.separator};border-radius:{SIZES.radius_control}px;}}"
         )
         self.status_strip = status
         status_layout = QHBoxLayout(status)
+        self.status_layout = status_layout
         status_layout.setContentsMargins(SPACING.md, 0, SPACING.md, 0)
         status_layout.setSpacing(SPACING.lg)
         self.device_status = QLabel("输入：图片文件")
@@ -184,6 +202,7 @@ class DetectionWorkspace(QWidget):
     def _build_content_area(self) -> QSplitter:
         splitter = QSplitter(Qt.Horizontal)
         splitter.setChildrenCollapsible(False)
+        splitter.setHandleWidth(self._metrics.content_gap)
         self.content_splitter = splitter
         self.preview = PreviewWidget()
         splitter.addWidget(self.preview)
@@ -197,28 +216,48 @@ class DetectionWorkspace(QWidget):
         result_layout.addWidget(self.result_panel)
         result_layout.addStretch()
         splitter.addWidget(self.result_container)
-        splitter.setStretchFactor(0, 74)
-        splitter.setStretchFactor(1, 26)
-        splitter.setSizes([740, 260])
+        splitter.setStretchFactor(0, 1)
+        splitter.setStretchFactor(1, 0)
+        self.result_container.setFixedWidth(self._metrics.result_panel_width)
+        splitter.setSizes([800, self._metrics.result_panel_width])
         return splitter
 
     @staticmethod
     def _group_title(text: str) -> QLabel:
         label = QLabel(text)
-        label.setProperty("muted", True)
-        font = label.font()
-        font.setPointSize(TYPOGRAPHY.caption)
-        font.setWeight(600)
-        label.setFont(font)
+        label.setProperty("role", "caption")
         return label
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        self._metrics = metrics
+        self.root_layout.setContentsMargins(
+            metrics.content_margin,
+            metrics.content_margin,
+            metrics.content_margin,
+            metrics.content_margin,
+        )
+        self.root_layout.setSpacing(metrics.content_gap)
+        self.command_layout.setSpacing(metrics.content_gap)
+        self.status_layout.setSpacing(metrics.content_gap)
+        self.status_strip.setFixedHeight(
+            max(SIZES.status_bar_height, metrics.control_height - 4)
+        )
+        self.content_splitter.setHandleWidth(metrics.content_gap)
+        self.result_container.setFixedWidth(metrics.result_panel_width)
+        self.result_panel.apply_responsive_metrics(metrics)
+        self.preview.apply_responsive_metrics(metrics)
+        self._resize_content_splitter()
 
     def resizeEvent(self, event):
         super().resizeEvent(event)
+        self._resize_content_splitter()
+
+    def _resize_content_splitter(self) -> None:
         if not hasattr(self, "content_splitter"):
             return
         total = max(1, self.content_splitter.width() - self.content_splitter.handleWidth())
-        preview_width = round(total * self.preview_ratio_target)
-        self.content_splitter.setSizes([preview_width, total - preview_width])
+        result_width = min(self._metrics.result_panel_width, max(1, total - 1))
+        self.content_splitter.setSizes([max(1, total - result_width), result_width])
 
     def _load_contents(self):
         vehicle = self.vehicle_combo.currentText(); self.content_combo.clear(); self.content_combo.addItems(self.model_config.get("models", {}).get(vehicle, {}).keys())

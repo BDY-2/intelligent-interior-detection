@@ -11,6 +11,9 @@ class _Button(QPushButton):
         self.setProperty("variant", self.variant)
         self.setMinimumHeight(SIZES.control_height)
 
+    def apply_responsive_metrics(self, metrics) -> None:
+        self.setMinimumHeight(metrics.control_height)
+
 
 class PrimaryButton(_Button):
     variant = "primary"

@@ -3,12 +3,13 @@ import numpy as np
 from ui.detection_workspace import DetectionWorkspace, InputMode
 from ui.preview_widget import PreviewWidget
 from ui.result_panel import ResultPanel
+from ui_system.responsive import metrics_for_width
 
 
-def test_detection_workspace_uses_74_percent_preview_target(qtbot):
+def test_detection_workspace_uses_80_percent_preview_target(qtbot):
     workspace = DetectionWorkspace()
     qtbot.addWidget(workspace)
-    assert workspace.preview_ratio_target == 0.74
+    assert workspace.preview_ratio_target == 0.80
     assert workspace.result_panel.minimumWidth() >= 210
 
 
@@ -41,14 +42,15 @@ def test_switching_mode_clears_stale_result(qtbot):
 def test_detection_layout_keeps_preview_dominant_at_1366(qtbot):
     workspace = DetectionWorkspace()
     qtbot.addWidget(workspace)
+    workspace.apply_responsive_metrics(metrics_for_width(1366))
     workspace.resize(1180, 696)
     workspace.show()
     qtbot.wait(30)
     sizes = workspace.content_splitter.sizes()
     assert workspace.start_button.isVisible()
     assert workspace.result_panel.isVisible()
-    assert 0.72 <= sizes[0] / sum(sizes) <= 0.76
-    assert 232 <= workspace.result_panel.width() <= 300
+    assert 0.78 <= sizes[0] / sum(sizes) <= 0.82
+    assert workspace.result_panel.width() == 238
 
 
 def test_detection_controls_are_grouped_by_purpose(qtbot):

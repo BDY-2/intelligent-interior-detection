@@ -1,6 +1,6 @@
 from PyQt5.QtWidgets import QFrame, QLabel, QVBoxLayout
 
-from ..tokens import SPACING, TYPOGRAPHY
+from ..tokens import SPACING
 
 
 class Section(QFrame):
@@ -17,8 +17,5 @@ class Section(QFrame):
         self.title = None
         if title:
             self.title = QLabel(title)
-            font = self.title.font()
-            font.setPointSize(TYPOGRAPHY.section)
-            font.setWeight(600)
-            self.title.setFont(font)
+            self.title.setProperty("role", "sectionTitle")
             self.content_layout.addWidget(self.title)

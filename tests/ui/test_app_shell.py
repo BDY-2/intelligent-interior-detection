@@ -1,20 +1,23 @@
 import pytest
+from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QLabel
 
 from ui_system.app_shell import AppShell, PageSpec
 from ui_system.status_bar import StatusState
-from ui_system.tokens import SIZES
+from ui_system.responsive import metrics_for_width
 
 
-def test_admin_shell_has_fixed_regions(qtbot):
+def test_admin_shell_uses_native_window_and_responsive_regions(qtbot):
     shell = AppShell("admin", {"username": "admin", "display_name": "管理员"})
     qtbot.addWidget(shell)
     shell.resize(1366, 768)
     shell.show()
     qtbot.wait(20)
-    assert shell.top_bar.height() == SIZES.app_bar_height
-    assert shell.navigation.width() == SIZES.navigation_width
-    assert shell.system_status.height() == SIZES.status_bar_height
+    metrics = metrics_for_width(1366)
+    assert not shell.windowFlags() & Qt.FramelessWindowHint
+    assert shell.navigation.width() == metrics.navigation_width
+    assert shell.system_status.height() >= 38
+    assert shell.property("layoutTier") == "compact"
 
 
 def test_page_is_lazy_and_worker_cannot_open_admin_page(qtbot):
@@ -41,7 +44,7 @@ def test_shell_navigation_uses_restrained_selected_state(qtbot):
     assert shell.navigation.objectName() == "AppNavigation"
     assert button.property("current") is True
     assert button.property("navItem") is True
-    assert "background:#0A66D8" not in shell.navigation.styleSheet()
+    assert "background:#007AFF" not in shell.styleSheet()
 
 
 def test_system_status_uses_dot_title_and_detail(qtbot):

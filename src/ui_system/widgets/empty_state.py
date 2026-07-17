@@ -1,7 +1,7 @@
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QLabel, QVBoxLayout, QWidget
 
-from ..tokens import SPACING, TYPOGRAPHY
+from ..tokens import SPACING
 from .buttons import SecondaryButton
 
 
@@ -21,10 +21,7 @@ class EmptyState(QWidget):
 
         self.title = QLabel(title)
         self.title.setAlignment(Qt.AlignCenter)
-        font = self.title.font()
-        font.setPointSize(TYPOGRAPHY.section)
-        font.setWeight(600)
-        self.title.setFont(font)
+        self.title.setProperty("role", "sectionTitle")
         layout.addWidget(self.title)
 
         self.description = QLabel(description)

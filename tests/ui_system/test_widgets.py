@@ -1,7 +1,7 @@
 from ui_system.feedback import FeedbackLevel, InlineFeedback
 from ui_system.page_header import PageHeader
 from ui_system.status_bar import SystemStatusBar
-from ui_system.tokens import SIZES, TYPOGRAPHY
+from ui_system.tokens import SIZES
 from ui_system.widgets.buttons import (
     DangerButton,
     GhostButton,
@@ -72,4 +72,13 @@ def test_status_indicator_and_feedback_are_semantic(qtbot):
 def test_page_header_uses_page_type_scale(qtbot):
     header = PageHeader("数据管理", "查询、复核与导出检测记录")
     qtbot.addWidget(header)
-    assert header.title.font().pointSize() == TYPOGRAPHY.page
+    assert header.title.property("role") == "pageTitle"
+
+
+def test_page_header_copy_uses_available_full_screen_width(qtbot):
+    header = PageHeader("实时检测", "连接相机或选择图片，完成内饰质量判定")
+    qtbot.addWidget(header)
+    header.resize(900, 90)
+    header.show()
+    qtbot.wait(10)
+    assert header.description.width() > 500

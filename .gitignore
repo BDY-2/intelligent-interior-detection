@@ -23,8 +23,8 @@ venv/
 # Temporary Git worktrees
 .worktrees/
 
-# Brainstorming visual companion
-.superpowers/
+# Local browser UI previews
+.visual-companion/
 
 # OS
 .DS_Store

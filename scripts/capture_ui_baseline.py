@@ -42,6 +42,7 @@ def main(argv=None):
     args = parser.parse_args(argv)
     os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
     os.environ["QT_SCALE_FACTOR"] = str(args.dpi / 100)
+    from PyQt5.QtCore import Qt
     from PyQt5.QtWidgets import QApplication
     from database.db_manager import DatabaseManager
     from services.audit_service import AuditService
@@ -51,12 +52,17 @@ def main(argv=None):
     from services.stats_service import StatsService
     from ui.admin_dashboard import AdminDashboard
     from ui.login_dialog import LoginDialog
+    from ui_system.responsive import logical_size, metrics_for_width
     from ui_system.theme import build_stylesheet, install_application_font
-    width, height = parse_size(args.size)
+    physical_width, physical_height = parse_size(args.size)
+    width, height = logical_size(physical_width, physical_height, args.dpi)
+    if QApplication.instance() is None:
+        QApplication.setAttribute(Qt.AA_EnableHighDpiScaling, True)
+        QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
     app = QApplication.instance() or QApplication([])
     app.setStyle("Fusion")
     install_application_font(app)
-    app.setStyleSheet(build_stylesheet(args.dpi / 100))
+    app.setStyleSheet(build_stylesheet(metrics_for_width(width)))
     args.output.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as temp:
         db = DatabaseManager(str(Path(temp) / "capture.db"))

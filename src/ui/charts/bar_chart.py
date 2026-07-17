@@ -2,9 +2,11 @@
 
 from PyQt5.QtWidgets import QWidget
 from PyQt5.QtCore import Qt, QRectF
-from PyQt5.QtGui import QPainter, QColor, QPen, QFont, QFontMetrics
+from PyQt5.QtGui import QPainter, QColor, QPen, QFont
 
-from ui.charts.chart_style import EMPTY_DESCRIPTION, EMPTY_TITLE, paint_empty_state
+from ui.charts.chart_style import EMPTY_DESCRIPTION, EMPTY_TITLE, chart_font, paint_empty_state
+from ui_system.responsive import ResponsiveMetrics
+from ui_system.tokens import COLORS
 
 
 class BarChart(QWidget):
@@ -22,7 +24,16 @@ class BarChart(QWidget):
         self.title = ""
         self.categories = []
         self.series = []
+        self.body_font_size = 15
+        self.caption_font_size = 13
+        self.section_font_size = 17
         self.setMinimumSize(350, 250)
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        self.body_font_size = metrics.body_font
+        self.caption_font_size = metrics.caption_font
+        self.section_font_size = metrics.section_font
+        self.update()
 
     def set_data(self, title: str, categories: list, series: list):
         self.title = title
@@ -33,7 +44,10 @@ class BarChart(QWidget):
     def paintEvent(self, event):
         if not self.categories or not self.series:
             painter = QPainter(self)
-            paint_empty_state(painter, QRectF(self.rect()))
+            paint_empty_state(
+                painter, QRectF(self.rect()), self.font(),
+                self.body_font_size, self.section_font_size,
+            )
             painter.end()
             return
 
@@ -48,11 +62,11 @@ class BarChart(QWidget):
             h - self.MARGIN_TOP - self.MARGIN_BOTTOM
         )
 
-        painter.fillRect(self.rect(), QColor("#ffffff"))
+        painter.fillRect(self.rect(), QColor(COLORS.surface_raised))
 
         if self.title:
-            painter.setPen(QColor("#2c3e50"))
-            font = QFont("Microsoft YaHei", 12, QFont.Bold)
+            painter.setPen(QColor(COLORS.text))
+            font = chart_font(self.font(), self.section_font_size, QFont.DemiBold)
             painter.setFont(font)
             painter.drawText(QRectF(0, 4, w, 24), Qt.AlignCenter, self.title)
 
@@ -69,13 +83,13 @@ class BarChart(QWidget):
 
         n_grid = 5
         painter.setPen(QPen(QColor("#f0f0f0"), 1))
-        font_sm = QFont("Microsoft YaHei", 9)
+        font_sm = chart_font(self.font(), self.caption_font_size)
         painter.setFont(font_sm)
         for i in range(n_grid + 1):
             y = chart_rect.top() + chart_rect.height() * i / n_grid
             painter.drawLine(int(chart_rect.left()), int(y), int(chart_rect.right()), int(y))
             val = y_max - (y_max * i / n_grid)
-            painter.setPen(QColor("#7f8c8d"))
+            painter.setPen(QColor(COLORS.text_secondary))
             painter.drawText(
                 QRectF(chart_rect.left() - 66, y - 10, 60, 20),
                 Qt.AlignRight | Qt.AlignVCenter,
@@ -95,7 +109,7 @@ class BarChart(QWidget):
         bar_width = group_width / (n_series + 1) * 0.7
         gap = group_width / (n_series + 1) * 0.3 / n_series
 
-        font_x = QFont("Microsoft YaHei", 9)
+        font_x = chart_font(self.font(), self.caption_font_size)
         painter.setFont(font_x)
 
         for ci, cat in enumerate(self.categories):
@@ -114,13 +128,13 @@ class BarChart(QWidget):
                 )
 
                 if val > 0:
-                    painter.setPen(QColor("#2c3e50"))
+                    painter.setPen(QColor(COLORS.text))
                     painter.drawText(
                         QRectF(bar_left, bar_top - 18, bar_width, 16),
                         Qt.AlignCenter, str(int(val))
                     )
 
-            painter.setPen(QColor("#2c3e50"))
+            painter.setPen(QColor(COLORS.text))
             label_rect = QRectF(
                 group_left, chart_rect.bottom() + 6,
                 group_width, 56
@@ -129,13 +143,13 @@ class BarChart(QWidget):
 
         legend_x = chart_rect.right() - 200
         legend_y = 8
-        painter.setFont(QFont("Microsoft YaHei", 10))
+        painter.setFont(chart_font(self.font(), self.caption_font_size))
         for si, (s_name, _, s_color) in enumerate(self.series):
             lx = legend_x + si * 90
             painter.setBrush(QColor(s_color))
             painter.setPen(Qt.NoPen)
             painter.drawRect(int(lx), int(legend_y), 12, 12)
-            painter.setPen(QColor("#2c3e50"))
+            painter.setPen(QColor(COLORS.text))
             painter.drawText(int(lx + 16), int(legend_y), 70, 16, Qt.AlignLeft, s_name)
 
         painter.end()

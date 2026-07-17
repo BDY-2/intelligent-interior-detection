@@ -1,7 +1,7 @@
 from PyQt5.QtCore import Qt
 from PyQt5.QtWidgets import QHBoxLayout, QLabel, QWidget
 
-from ..tokens import COLORS, SPACING, TYPOGRAPHY
+from ..tokens import COLORS, SPACING
 
 
 class StatusIndicator(QWidget):
@@ -29,9 +29,6 @@ class StatusIndicator(QWidget):
 
         self.detail = QLabel("未检查")
         self.detail.setProperty("muted", True)
-        detail_font = self.detail.font()
-        detail_font.setPointSize(TYPOGRAPHY.caption)
-        self.detail.setFont(detail_font)
         layout.addWidget(self.detail)
         self._paint_dot("unknown")
 

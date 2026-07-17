@@ -19,9 +19,12 @@ from PyQt5.QtCore import Qt
 from security.secret_store import SecretStore
 from services.agent_service import AgentOrchestrator
 from tasks.managed_task import ManagedTask
+from ui_system.effects import apply_soft_shadow
 from ui_system.feedback import FeedbackLevel, InlineFeedback
 from ui_system.page_header import PageHeader
-from ui_system.tokens import SPACING, TYPOGRAPHY
+from ui_system.responsive import ResponsiveMetrics
+from ui_system.responsive_layout import apply_panel_layout, apply_workspace_layout
+from ui_system.tokens import SPACING
 from ui_system.widgets.buttons import GhostButton, PrimaryButton, SecondaryButton
 
 
@@ -34,6 +37,7 @@ class AIAnalysisWorkspace(QWidget):
 
     def _build(self):
         root = QVBoxLayout(self)
+        self.root_layout = root
         root.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
         root.setSpacing(SPACING.md)
         root.addWidget(
@@ -52,6 +56,7 @@ class AIAnalysisWorkspace(QWidget):
         panel.setObjectName("AnalysisQuestionPanel")
         panel.setProperty("panel", True)
         layout = QVBoxLayout(panel)
+        self.question_panel_layout = layout
         layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
         layout.setSpacing(SPACING.sm)
 
@@ -82,10 +87,12 @@ class AIAnalysisWorkspace(QWidget):
         )
         self.question.setMaximumHeight(96)
         layout.addWidget(self.question)
+        apply_soft_shadow(panel, blur_radius=22, y_offset=5, alpha=18)
         return panel
 
     def _build_analysis_content(self) -> QSplitter:
         splitter = QSplitter(Qt.Horizontal)
+        self.analysis_splitter = splitter
         splitter.setChildrenCollapsible(False)
 
         self.evidence = QPlainTextEdit()
@@ -101,6 +108,7 @@ class AIAnalysisWorkspace(QWidget):
 
         result_column = QWidget()
         result_layout = QVBoxLayout(result_column)
+        self.result_column_layout = result_layout
         result_layout.setContentsMargins(0, 0, 0, 0)
         result_layout.setSpacing(SPACING.md)
         self.conclusion = QPlainTextEdit()
@@ -142,20 +150,28 @@ class AIAnalysisWorkspace(QWidget):
         panel.setObjectName(object_name)
         panel.setProperty("panel", True)
         layout = QVBoxLayout(panel)
+        panel._responsive_layout = layout
         layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.lg)
         layout.setSpacing(SPACING.xs)
         title_label = QLabel(title)
-        title_font = title_label.font()
-        title_font.setPointSize(TYPOGRAPHY.section)
-        title_font.setWeight(600)
-        title_label.setFont(title_font)
+        title_label.setProperty("role", "sectionTitle")
         layout.addWidget(title_label)
         detail = QLabel(description)
         detail.setProperty("muted", True)
         detail.setWordWrap(True)
         layout.addWidget(detail)
         layout.addWidget(editor, 1)
+        apply_soft_shadow(panel, blur_radius=22, y_offset=5, alpha=18)
         return panel
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        apply_workspace_layout(self.root_layout, metrics)
+        apply_panel_layout(self.question_panel_layout, metrics, dense=True)
+        self.result_column_layout.setSpacing(metrics.content_gap)
+        self.question.setMaximumHeight(116 if metrics.body_font >= 16 else 104)
+        self.tools.setMaximumHeight(168 if metrics.body_font >= 16 else 148)
+        for panel in (self.evidence_panel, self.conclusion_panel, self.tool_panel):
+            apply_panel_layout(panel._responsive_layout, metrics, dense=False)
 
     def submit(self):
         question = self.question.toPlainText().strip()

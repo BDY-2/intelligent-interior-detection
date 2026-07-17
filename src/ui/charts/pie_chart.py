@@ -7,7 +7,9 @@ from PyQt5.QtGui import (
     QPainter, QColor, QPen, QFont, QPainterPath
 )
 
-from ui.charts.chart_style import EMPTY_DESCRIPTION, EMPTY_TITLE, paint_empty_state
+from ui.charts.chart_style import EMPTY_DESCRIPTION, EMPTY_TITLE, chart_font, paint_empty_state
+from ui_system.responsive import ResponsiveMetrics
+from ui_system.tokens import COLORS
 
 
 class PieChart(QWidget):
@@ -19,7 +21,16 @@ class PieChart(QWidget):
         self.empty_description = EMPTY_DESCRIPTION
         self.title = ""
         self.slices = []
+        self.body_font_size = 15
+        self.caption_font_size = 13
+        self.section_font_size = 17
         self.setMinimumSize(300, 250)
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        self.body_font_size = metrics.body_font
+        self.caption_font_size = metrics.caption_font
+        self.section_font_size = metrics.section_font
+        self.update()
 
     def set_data(self, title: str, slices: list):
         self.title = title
@@ -30,7 +41,10 @@ class PieChart(QWidget):
         total = sum(s[1] for s in self.slices)
         if total == 0 or not self.slices:
             painter = QPainter(self)
-            paint_empty_state(painter, QRectF(self.rect()))
+            paint_empty_state(
+                painter, QRectF(self.rect()), self.font(),
+                self.body_font_size, self.section_font_size,
+            )
             painter.end()
             return
 
@@ -39,11 +53,11 @@ class PieChart(QWidget):
 
         w = self.width()
         h = self.height()
-        painter.fillRect(self.rect(), QColor("#ffffff"))
+        painter.fillRect(self.rect(), QColor(COLORS.surface_raised))
 
         if self.title:
-            painter.setPen(QColor("#2c3e50"))
-            painter.setFont(QFont("Microsoft YaHei", 12, QFont.Bold))
+            painter.setPen(QColor(COLORS.text))
+            painter.setFont(chart_font(self.font(), self.section_font_size, QFont.DemiBold))
             painter.drawText(QRectF(0, 4, w, 24), Qt.AlignCenter, self.title)
 
         pie_size = min(w - 40, h - 60) * 0.65
@@ -70,7 +84,7 @@ class PieChart(QWidget):
                 cy = pie_rect.center().y() - label_r * math.sin(mid_angle_rad)
 
                 painter.setPen(QColor("#ffffff"))
-                painter.setFont(QFont("Microsoft YaHei", 10, QFont.Bold))
+                painter.setFont(chart_font(self.font(), self.caption_font_size, QFont.DemiBold))
                 painter.drawText(
                     QRectF(cx - 30, cy - 12, 60, 24),
                     Qt.AlignCenter,
@@ -81,13 +95,13 @@ class PieChart(QWidget):
 
         legend_x = pie_rect.right() + 20
         legend_y = pie_rect.top() + 10
-        painter.setFont(QFont("Microsoft YaHei", 10))
+        painter.setFont(chart_font(self.font(), self.caption_font_size))
         for i, (name, value, color) in enumerate(self.slices):
             ly = legend_y + i * 32
             painter.setBrush(QColor(color))
             painter.setPen(Qt.NoPen)
             painter.drawRect(int(legend_x), int(ly), 16, 16)
-            painter.setPen(QColor("#2c3e50"))
+            painter.setPen(QColor(COLORS.text))
             pct = value / total * 100 if total > 0 else 0
             painter.drawText(
                 int(legend_x + 22), int(ly), 150, 20,

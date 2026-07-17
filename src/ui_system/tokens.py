@@ -3,20 +3,22 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class ColorTokens:
-    background: str = "#F2F3F5"
-    surface: str = "#FFFFFF"
-    surface_subtle: str = "#F7F8FA"
-    sidebar: str = "#171C22"
-    sidebar_hover: str = "#242B33"
+    background: str = "#EDF0F3"
+    surface: str = "#FCFDFE"
+    surface_raised: str = "#FFFFFF"
+    surface_subtle: str = "#F2F4F7"
+    sidebar: str = "#E5EAF0"
+    sidebar_hover: str = "#EEF2F6"
+    sidebar_selected: str = "#FFFFFF"
     text: str = "#1D1D1F"
-    text_secondary: str = "#6E6E73"
-    text_tertiary: str = "#8E8E93"
-    separator: str = "#D7DADF"
-    primary: str = "#0A66D8"
-    success: str = "#187A48"
-    warning: str = "#A85F00"
+    text_secondary: str = "#555F6A"
+    text_tertiary: str = "#737C87"
+    separator: str = "#D8DDE3"
+    primary: str = "#007AFF"
+    success: str = "#278A55"
+    warning: str = "#A66A00"
     danger: str = "#C9343C"
-    preview: str = "#10161D"
+    preview: str = "#0A0F15"
 
     @property
     def panel(self) -> str:
@@ -42,13 +44,14 @@ class SpacingTokens:
 @dataclass(frozen=True)
 class SizeTokens:
     app_bar_height: int = 48
-    navigation_width: int = 164
-    status_bar_height: int = 36
-    control_height: int = 34
-    result_panel_width: int = 252
-    radius_control: int = 6
-    radius_panel: int = 8
-    radius_dialog: int = 10
+    navigation_width: int = 188
+    status_bar_height: int = 38
+    control_height: int = 42
+    result_panel_width: int = 270
+    table_row_height: int = 44
+    radius_control: int = 10
+    radius_panel: int = 16
+    radius_dialog: int = 18
 
     @property
     def radius(self) -> int:
@@ -59,12 +62,12 @@ class SizeTokens:
 @dataclass(frozen=True)
 class TypographyTokens:
     family: str = "Microsoft YaHei UI"
-    caption: int = 12
-    body: int = 13
-    control: int = 13
-    section: int = 15
-    page: int = 20
-    verdict: int = 24
+    caption: int = 13
+    body: int = 15
+    control: int = 15
+    section: int = 17
+    page: int = 28
+    verdict: int = 30
 
 
 COLORS = ColorTokens()

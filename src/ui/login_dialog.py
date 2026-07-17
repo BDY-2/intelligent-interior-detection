@@ -1,7 +1,7 @@
-from PyQt5.QtCore import Qt
-from PyQt5.QtWidgets import QDialog, QHBoxLayout, QLabel, QLineEdit, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import QDialog, QLabel, QLineEdit, QVBoxLayout, QWidget
 
-from ui_system.tokens import COLORS, SPACING, TYPOGRAPHY
+from ui_system.auth_surface import AuthCard
+from ui_system.tokens import COLORS, SPACING
 from ui_system.widgets.buttons import PrimaryButton
 
 
@@ -11,24 +11,21 @@ class LoginDialog(QDialog):
         self.auth = auth_service
         self._user = None
         self.setWindowTitle("登录 · 智能内饰识别")
-        self.setFixedSize(620, 440)
+        self.setFixedSize(780, 520)
         self._build()
 
     def _build(self):
-        outer = QHBoxLayout(self)
-        outer.setContentsMargins(48, 40, 48, 40)
-        self.form_container = QWidget()
-        self.form_container.setMinimumWidth(380)
-        self.form_container.setMaximumWidth(420)
-        layout = QVBoxLayout(self.form_container)
-        layout.setContentsMargins(0, 0, 0, 0)
+        outer = QVBoxLayout(self)
+        outer.setContentsMargins(28, 28, 28, 28)
+        card = AuthCard("让现场判断\n更清晰", "以统一的视觉标准，连接检测、复核与追溯。")
+        self.form_container = card.form_container
+        self.form_container.setMinimumWidth(420)
+        self.form_container.setMaximumWidth(480)
+        layout = card.form_layout
         layout.setSpacing(SPACING.sm)
 
         self.title_label = QLabel("智能内饰识别")
-        title_font = self.title_label.font()
-        title_font.setPointSize(TYPOGRAPHY.page)
-        title_font.setWeight(600)
-        self.title_label.setFont(title_font)
+        self.title_label.setProperty("role", "pageTitle")
         layout.addWidget(self.title_label)
         subtitle = QLabel("登录工业质检工作台")
         subtitle.setProperty("muted", True)
@@ -68,9 +65,7 @@ class LoginDialog(QDialog):
         self.login_button.clicked.connect(self._do_login)
         layout.addWidget(self.login_button)
         layout.addStretch()
-        outer.addStretch()
-        outer.addWidget(self.form_container)
-        outer.addStretch()
+        outer.addWidget(card)
         self.setTabOrder(self.username_input, self.password_input)
         self.setTabOrder(self.password_input, self.login_button)
         self.username_input.setFocus()

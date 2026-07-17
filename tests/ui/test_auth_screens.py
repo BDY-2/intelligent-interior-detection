@@ -18,19 +18,19 @@ class AcceptingAuth:
 
 def test_login_form_is_compact_and_has_inline_error(qtbot):
     dialog = LoginDialog(FakeAuth()); qtbot.addWidget(dialog)
-    assert dialog.form_container.maximumWidth() == 420
+    assert dialog.form_container.maximumWidth() == 480
     assert dialog.error_label.isHidden()
 
 
 def test_first_run_form_uses_same_compact_width(qtbot):
     dialog = FirstRunDialog(FakeAuth()); qtbot.addWidget(dialog)
-    assert dialog.form_container.maximumWidth() == 420
+    assert dialog.form_container.maximumWidth() == 480
 
 
 def test_login_form_has_clear_hierarchy_and_keyboard_order(qtbot):
     dialog = LoginDialog(FakeAuth())
     qtbot.addWidget(dialog)
-    assert dialog.form_container.maximumWidth() == 420
+    assert dialog.form_container.maximumWidth() == 480
     assert dialog.title_label.text() == "智能内饰识别"
     assert dialog.username_input.accessibleName() == "用户名"
     assert dialog.password_input.accessibleName() == "密码"
@@ -41,7 +41,7 @@ def test_login_form_has_clear_hierarchy_and_keyboard_order(qtbot):
 def test_first_run_explains_password_rules(qtbot):
     dialog = FirstRunDialog(FakeAuth())
     qtbot.addWidget(dialog)
-    assert dialog.form_container.maximumWidth() == 420
+    assert dialog.form_container.maximumWidth() == 480
     assert "至少 8 位" in dialog.password_hint.text()
     assert dialog.create_button.property("variant") == "primary"
 

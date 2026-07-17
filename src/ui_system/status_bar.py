@@ -60,3 +60,6 @@ class SystemStatusBar(QFrame):
 
     def show_message(self, message: str):
         self.message.setText(message)
+
+    def apply_responsive_metrics(self, metrics) -> None:
+        self.setFixedHeight(max(SIZES.status_bar_height, metrics.control_height - 4))

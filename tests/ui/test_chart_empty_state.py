@@ -1,6 +1,7 @@
 from PyQt5.QtGui import QColor
 
 from ui.charts.bar_chart import BarChart
+from ui_system.tokens import COLORS
 from ui.charts.line_chart import LineChart
 from ui.charts.pie_chart import PieChart
 
@@ -13,7 +14,7 @@ def test_empty_bar_chart_paints_a_white_empty_state(qtbot):
     qtbot.wait(20)
 
     image = chart.grab().toImage()
-    assert QColor(image.pixel(image.width() // 2, image.height() // 2)).name() == "#ffffff"
+    assert QColor(image.pixel(image.width() // 2, image.height() // 2)).name() == COLORS.surface.lower()
 
 
 def test_all_charts_explain_empty_state(qtbot):

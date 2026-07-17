@@ -10,6 +10,8 @@ from PyQt5.QtCore import Qt, pyqtSignal
 from services.auth_service import AuthService
 from services.audit_service import AuditService
 from ui_system.page_header import PageHeader
+from ui_system.responsive import ResponsiveMetrics
+from ui_system.responsive_layout import apply_workspace_layout
 from ui_system.tokens import SPACING
 from ui_system.widgets.buttons import DangerButton, PrimaryButton, SecondaryButton
 from ui_system.widgets.data_table import DataTable
@@ -29,7 +31,7 @@ class UserEditDialog(QDialog):
     def _init_ui(self):
         title = "编辑用户" if self.is_edit else "添加用户"
         self.setWindowTitle(title)
-        self.setFixedSize(420, 320 if self.is_edit else 380)
+        self.setFixedSize(480, 360 if self.is_edit else 420)
         self.setModal(True)
 
         layout = QVBoxLayout(self)
@@ -116,6 +118,7 @@ class UserManagementTab(QWidget):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
+        self.root_layout = layout
         layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
         layout.setSpacing(SPACING.md)
         header = PageHeader("用户管理", "管理工作台账号、角色与启用状态")
@@ -126,6 +129,7 @@ class UserManagementTab(QWidget):
 
         self.user_table = DataTable()
         self.table = self.user_table
+        self.table.setProperty("inlineActions", True)
         self.user_table.setAccessibleName("用户列表")
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels([
@@ -170,11 +174,11 @@ class UserManagementTab(QWidget):
         # 操作按钮容器
         op_widget = QWidget()
         op_layout = QHBoxLayout(op_widget)
-        op_layout.setContentsMargins(4, 2, 4, 2)
+        op_layout.setContentsMargins(4, 3, 4, 3)
         op_layout.setSpacing(6)
 
         btn_edit = SecondaryButton("编辑")
-        btn_edit.setMaximumWidth(58)
+        btn_edit.setMaximumWidth(76)
         uid = user["id"]
         btn_edit.clicked.connect(lambda checked, u=user: self._edit_user(u))
         op_layout.addWidget(btn_edit)
@@ -185,10 +189,14 @@ class UserManagementTab(QWidget):
         else:
             btn_toggle = SecondaryButton("启用")
             btn_toggle.clicked.connect(lambda checked, u=uid: self._enable_user(u))
-        btn_toggle.setMaximumWidth(58)
+        btn_toggle.setMaximumWidth(76)
         op_layout.addWidget(btn_toggle)
 
         self.table.setCellWidget(row, 5, op_widget)
+
+    def apply_responsive_metrics(self, metrics: ResponsiveMetrics) -> None:
+        apply_workspace_layout(self.root_layout, metrics)
+        self.table.setColumnWidth(5, 190 if metrics.body_font >= 16 else 170)
 
     # ── 操作 ──────────────────────────────────────────────
 
