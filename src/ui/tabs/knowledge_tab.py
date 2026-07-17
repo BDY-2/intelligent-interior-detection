@@ -197,9 +197,9 @@ class KnowledgeTab(QWidget):
 
         layout.addWidget(std_group)
 
-        btn_save = QPushButton("保存标准")
-        btn_save.clicked.connect(self._save_json)
-        layout.addWidget(btn_save)
+        self.save_button = PrimaryButton("保存标准")
+        self.save_button.clicked.connect(self._save_json)
+        layout.addWidget(self.save_button)
         layout.addStretch()
         return page
 
