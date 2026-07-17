@@ -2,10 +2,11 @@
 
 from PyQt5.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QFormLayout,
-    QLabel, QComboBox, QTextEdit, QPushButton, QMessageBox,
+    QLabel, QComboBox, QTextEdit,
 )
 from PyQt5.QtCore import Qt
-from ui.styles import get_scale
+from ui_system.tokens import SPACING, TYPOGRAPHY
+from ui_system.widgets.buttons import PrimaryButton, SecondaryButton
 
 
 class EditRecordDialog(QDialog):
@@ -20,15 +21,23 @@ class EditRecordDialog(QDialog):
 
     def _init_ui(self):
         self.setWindowTitle(f"编辑检测记录 #{self.record['id']}")
-        self.setMinimumSize(420, 380)
+        self.setMinimumSize(460, 410)
         self.setModal(True)
 
         layout = QVBoxLayout(self)
-        layout.setSpacing(12)
-        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(SPACING.md)
+        layout.setContentsMargins(SPACING.xl, SPACING.xl, SPACING.xl, SPACING.lg)
+
+        title = QLabel("复核检测记录")
+        title_font = title.font()
+        title_font.setPointSize(TYPOGRAPHY.section)
+        title_font.setWeight(600)
+        title.setFont(title_font)
+        layout.addWidget(title)
 
         form = QFormLayout()
-        form.setSpacing(10)
+        form.setSpacing(SPACING.md)
+        form.setLabelAlignment(Qt.AlignRight | Qt.AlignVCenter)
 
         # 车型
         vehicles = list(self.model_config.get("models", {}).keys())
@@ -56,7 +65,7 @@ class EditRecordDialog(QDialog):
         # 置信度（只读）
         confidence = self.record.get("confidence", 0) * 100
         label_conf = QLabel(f"{confidence:.1f}%")
-        label_conf.setStyleSheet("color: #7f8c8d;")
+        label_conf.setProperty("muted", True)
         form.addRow("置信度：", label_conf)
 
         layout.addLayout(form)
@@ -74,22 +83,18 @@ class EditRecordDialog(QDialog):
         if self.record.get("reviewed_by"):
             info = f"最后复核：用户 #{self.record['reviewed_by']} 于 {self.record.get('reviewed_at', '未知')}"
             label_info = QLabel(info)
-            label_info.setStyleSheet(f"color: #7f8c8d; font-size: {int(11*get_scale())}px;")
+            label_info.setProperty("muted", True)
             layout.addWidget(label_info)
 
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
 
-        btn_cancel = QPushButton("取消")
-        btn_cancel.setStyleSheet(
-            "QPushButton { background-color: #bdc3c7; color: #2c3e50; }"
-            "QPushButton:hover { background-color: #95a5a6; }"
-        )
+        btn_cancel = SecondaryButton("取消")
         btn_cancel.clicked.connect(self.reject)
         btn_layout.addWidget(btn_cancel)
 
-        btn_save = QPushButton("保存")
+        btn_save = PrimaryButton("保存修改")
         btn_save.clicked.connect(self._do_save)
         btn_layout.addWidget(btn_save)
 

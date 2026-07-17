@@ -1,14 +1,19 @@
 """用户管理 Tab — 添加/编辑/禁用用户"""
 
 from PyQt5.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QTableWidget, QTableWidgetItem, QHeaderView, QDialog,
-    QLineEdit, QComboBox, QFormLayout, QMessageBox, QAbstractItemView,
+    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+    QTableWidgetItem, QHeaderView, QDialog,
+    QLineEdit, QComboBox, QFormLayout, QMessageBox, QStackedWidget,
 )
 from PyQt5.QtCore import Qt, pyqtSignal
 
 from services.auth_service import AuthService
 from services.audit_service import AuditService
+from ui_system.page_header import PageHeader
+from ui_system.tokens import SPACING
+from ui_system.widgets.buttons import DangerButton, PrimaryButton, SecondaryButton
+from ui_system.widgets.data_table import DataTable
+from ui_system.widgets.empty_state import EmptyState
 
 
 class UserEditDialog(QDialog):
@@ -24,21 +29,20 @@ class UserEditDialog(QDialog):
     def _init_ui(self):
         title = "编辑用户" if self.is_edit else "添加用户"
         self.setWindowTitle(title)
-        self.setFixedSize(350, 300 if self.is_edit else 350)
+        self.setFixedSize(420, 320 if self.is_edit else 380)
         self.setModal(True)
 
         layout = QVBoxLayout(self)
-        layout.setSpacing(12)
-        layout.setContentsMargins(24, 20, 24, 20)
+        layout.setSpacing(SPACING.md)
+        layout.setContentsMargins(SPACING.xl, SPACING.xl, SPACING.xl, SPACING.lg)
 
         form = QFormLayout()
-        form.setSpacing(10)
+        form.setSpacing(SPACING.md)
 
         self.input_username = QLineEdit()
         if self.is_edit:
             self.input_username.setText(self.user["username"])
             self.input_username.setReadOnly(True)
-            self.input_username.setStyleSheet("background: #f0f0f0;")
         else:
             self.input_username.setPlaceholderText("登录用户名")
         form.addRow("用户名：", self.input_username)
@@ -70,15 +74,11 @@ class UserEditDialog(QDialog):
         # 按钮
         btn_layout = QHBoxLayout()
         btn_layout.addStretch()
-        btn_cancel = QPushButton("取消")
-        btn_cancel.setStyleSheet(
-            "QPushButton { background-color: #bdc3c7; color: #2c3e50; }"
-            "QPushButton:hover { background-color: #95a5a6; }"
-        )
+        btn_cancel = SecondaryButton("取消")
         btn_cancel.clicked.connect(self.reject)
         btn_layout.addWidget(btn_cancel)
 
-        btn_save = QPushButton("保存")
+        btn_save = PrimaryButton("保存")
         btn_save.clicked.connect(self._do_save)
         btn_layout.addWidget(btn_save)
 
@@ -116,36 +116,41 @@ class UserManagementTab(QWidget):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setSpacing(10)
+        layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        layout.setSpacing(SPACING.md)
+        header = PageHeader("用户管理", "管理工作台账号、角色与启用状态")
+        self.add_user_button = PrimaryButton("添加用户")
+        self.add_user_button.clicked.connect(self._add_user)
+        header.actions.addWidget(self.add_user_button)
+        layout.addWidget(header)
 
-        # 顶部操作栏
-        top = QHBoxLayout()
-        top.addStretch()
-        btn_add = QPushButton("添加用户")
-        btn_add.clicked.connect(self._add_user)
-        top.addWidget(btn_add)
-        layout.addLayout(top)
-
-        # 用户表格
-        self.table = QTableWidget()
+        self.user_table = DataTable()
+        self.table = self.user_table
+        self.user_table.setAccessibleName("用户列表")
         self.table.setColumnCount(6)
         self.table.setHorizontalHeaderLabels([
             "ID", "用户名", "显示名", "角色", "状态", "操作"
         ])
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.Stretch)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeToContents)
-        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setAlternatingRowColors(True)
-        self.table.verticalHeader().setVisible(False)
         self.table.setColumnWidth(5, 160)
-        layout.addWidget(self.table, 1)
+        self.table_stack = QStackedWidget()
+        self.table_stack.addWidget(self.table)
+        self.empty_state = EmptyState(
+            "暂无用户",
+            "添加首个用户后，可在这里分配角色并管理账号状态",
+            "添加用户",
+        )
+        self.empty_state.action.clicked.connect(self._add_user)
+        self.table_stack.addWidget(self.empty_state)
+        layout.addWidget(self.table_stack, 1)
 
     def _refresh(self):
         users = self.auth.get_all_users()
         self.table.setRowCount(len(users))
         for i, u in enumerate(users):
             self._set_row(i, u)
+        self.table_stack.setCurrentWidget(self.table if users else self.empty_state)
 
     def _set_row(self, row: int, user: dict):
         texts = [
@@ -168,30 +173,19 @@ class UserManagementTab(QWidget):
         op_layout.setContentsMargins(4, 2, 4, 2)
         op_layout.setSpacing(6)
 
-        btn_edit = QPushButton("编辑")
-        btn_edit.setMaximumWidth(50)
-        btn_edit.setStyleSheet(
-            "QPushButton { font-size: 11px; padding: 3px 8px; }"
-        )
+        btn_edit = SecondaryButton("编辑")
+        btn_edit.setMaximumWidth(58)
         uid = user["id"]
         btn_edit.clicked.connect(lambda checked, u=user: self._edit_user(u))
         op_layout.addWidget(btn_edit)
 
         if user["is_active"]:
-            btn_toggle = QPushButton("禁用")
-            btn_toggle.setStyleSheet(
-                "QPushButton { font-size: 11px; padding: 3px 8px; background-color: #e74c3c; }"
-                "QPushButton:hover { background-color: #c0392b; }"
-            )
+            btn_toggle = DangerButton("禁用")
             btn_toggle.clicked.connect(lambda checked, u=uid: self._disable_user(u))
         else:
-            btn_toggle = QPushButton("启用")
-            btn_toggle.setStyleSheet(
-                "QPushButton { font-size: 11px; padding: 3px 8px; background-color: #2ecc71; }"
-                "QPushButton:hover { background-color: #27ae60; }"
-            )
+            btn_toggle = SecondaryButton("启用")
             btn_toggle.clicked.connect(lambda checked, u=uid: self._enable_user(u))
-        btn_toggle.setMaximumWidth(50)
+        btn_toggle.setMaximumWidth(58)
         op_layout.addWidget(btn_toggle)
 
         self.table.setCellWidget(row, 5, op_widget)

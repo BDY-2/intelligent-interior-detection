@@ -6,6 +6,8 @@ from PyQt5.QtGui import (
     QPainter, QColor, QPen, QFont, QPainterPath
 )
 
+from ui.charts.chart_style import EMPTY_DESCRIPTION, EMPTY_TITLE, paint_empty_state
+
 
 class LineChart(QWidget):
     """自定义折线图，支持多条线"""
@@ -17,6 +19,8 @@ class LineChart(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.empty_title = EMPTY_TITLE
+        self.empty_description = EMPTY_DESCRIPTION
         self.title = ""
         self.x_labels = []
         self.series = []
@@ -31,10 +35,7 @@ class LineChart(QWidget):
     def paintEvent(self, event):
         if not self.x_labels or not self.series:
             painter = QPainter(self)
-            painter.fillRect(self.rect(), QColor("#ffffff"))
-            painter.setPen(QColor("#bdc3c7"))
-            painter.setFont(QFont("Microsoft YaHei", 12))
-            painter.drawText(self.rect(), Qt.AlignCenter, "暂无数据")
+            paint_empty_state(painter, QRectF(self.rect()))
             painter.end()
             return
 

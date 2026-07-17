@@ -4,6 +4,8 @@ from PyQt5.QtWidgets import QWidget
 from PyQt5.QtCore import Qt, QRectF
 from PyQt5.QtGui import QPainter, QColor, QPen, QFont, QFontMetrics
 
+from ui.charts.chart_style import EMPTY_DESCRIPTION, EMPTY_TITLE, paint_empty_state
+
 
 class BarChart(QWidget):
     """自定义柱状图，支持分组柱"""
@@ -15,6 +17,8 @@ class BarChart(QWidget):
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.empty_title = EMPTY_TITLE
+        self.empty_description = EMPTY_DESCRIPTION
         self.title = ""
         self.categories = []
         self.series = []
@@ -29,10 +33,7 @@ class BarChart(QWidget):
     def paintEvent(self, event):
         if not self.categories or not self.series:
             painter = QPainter(self)
-            painter.fillRect(self.rect(), QColor("#ffffff"))
-            painter.setPen(QColor("#9aa4ae"))
-            painter.setFont(self.font())
-            painter.drawText(self.rect(), Qt.AlignCenter, "暂无数据")
+            paint_empty_state(painter, QRectF(self.rect()))
             painter.end()
             return
 

@@ -7,12 +7,16 @@ from PyQt5.QtGui import (
     QPainter, QColor, QPen, QFont, QPainterPath
 )
 
+from ui.charts.chart_style import EMPTY_DESCRIPTION, EMPTY_TITLE, paint_empty_state
+
 
 class PieChart(QWidget):
     """自定义饼图"""
 
     def __init__(self, parent=None):
         super().__init__(parent)
+        self.empty_title = EMPTY_TITLE
+        self.empty_description = EMPTY_DESCRIPTION
         self.title = ""
         self.slices = []
         self.setMinimumSize(300, 250)
@@ -26,10 +30,7 @@ class PieChart(QWidget):
         total = sum(s[1] for s in self.slices)
         if total == 0 or not self.slices:
             painter = QPainter(self)
-            painter.fillRect(self.rect(), QColor("#ffffff"))
-            painter.setPen(QColor("#bdc3c7"))
-            painter.setFont(QFont("Microsoft YaHei", 12))
-            painter.drawText(self.rect(), Qt.AlignCenter, "暂无数据")
+            paint_empty_state(painter, QRectF(self.rect()))
             painter.end()
             return
 

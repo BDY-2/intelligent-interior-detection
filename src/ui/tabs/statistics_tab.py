@@ -2,7 +2,7 @@
 
 from PyQt5.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLabel,
-    QDateEdit, QPushButton, QFrame, QScrollArea,
+    QDateEdit, QFrame, QScrollArea,
 )
 from PyQt5.QtCore import Qt, QDate
 
@@ -10,7 +10,10 @@ from services.stats_service import StatsService
 from ui.charts.bar_chart import BarChart
 from ui.charts.line_chart import LineChart
 from ui.charts.pie_chart import PieChart
-from ui.styles import get_scale
+from ui_system.page_header import PageHeader
+from ui_system.tokens import COLORS, SPACING, TYPOGRAPHY
+from ui_system.widgets.buttons import PrimaryButton
+from ui_system.widgets.section import Section
 
 
 class StatisticsTab(QWidget):
@@ -24,11 +27,16 @@ class StatisticsTab(QWidget):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setSpacing(12)
+        layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        layout.setSpacing(SPACING.md)
+        layout.addWidget(PageHeader("统计分析", "从检测数据中查看趋势、分布与人员表现"))
 
-        # 日期范围
-        date_layout = QHBoxLayout()
-        date_layout.addWidget(QLabel("统计范围："))
+        filter_panel = QFrame()
+        filter_panel.setProperty("panel", True)
+        date_layout = QHBoxLayout(filter_panel)
+        date_layout.setContentsMargins(SPACING.lg, SPACING.sm, SPACING.lg, SPACING.sm)
+        date_layout.setSpacing(SPACING.sm)
+        date_layout.addWidget(QLabel("统计范围"))
         self.date_start = QDateEdit()
         self.date_start.setCalendarPopup(True)
         self.date_start.setDate(QDate.currentDate().addMonths(-1))
@@ -42,12 +50,12 @@ class StatisticsTab(QWidget):
         self.date_end.setDisplayFormat("yyyy-MM-dd")
         date_layout.addWidget(self.date_end)
 
-        self.btn_refresh = QPushButton("刷新")
+        self.btn_refresh = PrimaryButton("刷新统计")
         self.btn_refresh.clicked.connect(self._refresh)
         date_layout.addWidget(self.btn_refresh)
 
         date_layout.addStretch()
-        layout.addLayout(date_layout)
+        layout.addWidget(filter_panel)
 
         # 滚动区域
         scroll = QScrollArea()
@@ -55,16 +63,23 @@ class StatisticsTab(QWidget):
         scroll.setFrameShape(QFrame.NoFrame)
         scroll_content = QWidget()
         scroll_layout = QVBoxLayout(scroll_content)
-        scroll_layout.setSpacing(12)
+        scroll_layout.setContentsMargins(0, 0, SPACING.xs, 0)
+        scroll_layout.setSpacing(SPACING.md)
 
         # KPI 卡片行
         kpi_layout = QHBoxLayout()
-        kpi_layout.setSpacing(16)
+        kpi_layout.setSpacing(SPACING.md)
 
-        self.card_total = self._make_kpi_card("检测总数", "0", "#1a73e8")
-        self.card_pass = self._make_kpi_card("合格数", "0", "#2ecc71")
-        self.card_fail = self._make_kpi_card("不合格数", "0", "#e74c3c")
-        self.card_rate = self._make_kpi_card("合格率", "0%", "#f39c12")
+        self.card_total = self._make_kpi_card("检测总数", "0", COLORS.primary)
+        self.card_pass = self._make_kpi_card("合格数", "0", COLORS.success)
+        self.card_fail = self._make_kpi_card("不合格数", "0", COLORS.danger)
+        self.card_rate = self._make_kpi_card("合格率", "0%", COLORS.warning)
+        self.kpi_cards = [
+            self.card_total,
+            self.card_pass,
+            self.card_fail,
+            self.card_rate,
+        ]
 
         kpi_layout.addWidget(self.card_total)
         kpi_layout.addWidget(self.card_pass)
@@ -72,21 +87,27 @@ class StatisticsTab(QWidget):
         kpi_layout.addWidget(self.card_rate)
         scroll_layout.addLayout(kpi_layout)
 
-        # 每日趋势
+        trend_section = Section("每日检测趋势")
         self.line_chart = LineChart()
-        scroll_layout.addWidget(self.line_chart)
+        trend_section.content_layout.addWidget(self.line_chart)
+        scroll_layout.addWidget(trend_section)
 
-        # 车型 + 结果分布
         charts_row = QHBoxLayout()
+        charts_row.setSpacing(SPACING.md)
+        vehicle_section = Section("车型分布")
         self.bar_vehicle = BarChart()
+        vehicle_section.content_layout.addWidget(self.bar_vehicle)
+        result_section = Section("结果分布")
         self.pie_result = PieChart()
-        charts_row.addWidget(self.bar_vehicle)
-        charts_row.addWidget(self.pie_result)
+        result_section.content_layout.addWidget(self.pie_result)
+        charts_row.addWidget(vehicle_section)
+        charts_row.addWidget(result_section)
         scroll_layout.addLayout(charts_row)
 
-        # 操作员统计
+        operator_section = Section("操作员统计")
         self.bar_operator = BarChart()
-        scroll_layout.addWidget(self.bar_operator)
+        operator_section.content_layout.addWidget(self.bar_operator)
+        scroll_layout.addWidget(operator_section)
 
         scroll_layout.addStretch()
         scroll.setWidget(scroll_content)
@@ -94,32 +115,32 @@ class StatisticsTab(QWidget):
 
     def _make_kpi_card(self, label: str, value: str, accent_color: str) -> QFrame:
         card = QFrame()
-        card.setObjectName("kpiCard")
+        card.setObjectName("KpiCard")
         card.setStyleSheet(
-            f"""#kpiCard {{
-                background-color: #ffffff;
-                border: 1px solid #dcdde1;
+            f"""QFrame#KpiCard {{
+                background-color: {COLORS.surface};
+                border: 1px solid {COLORS.separator};
                 border-left: 4px solid {accent_color};
                 border-radius: 8px;
-                padding: 14px;
             }}"""
         )
-        card.setMinimumSize(200, 100)
+        card.setFixedHeight(88)
         vbox = QVBoxLayout(card)
-        vbox.setContentsMargins(12, 8, 12, 8)
-        vbox.setSpacing(4)
+        vbox.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        vbox.setSpacing(SPACING.xs)
 
         value_label = QLabel(value)
         value_label.setObjectName("kpiValue")
-        s = get_scale()
-        value_label.setStyleSheet(
-            f"font-size: {int(28*s)}px; font-weight: bold; color: {accent_color};"
-        )
+        value_font = value_label.font()
+        value_font.setPointSize(TYPOGRAPHY.verdict)
+        value_font.setWeight(600)
+        value_label.setFont(value_font)
+        value_label.setStyleSheet(f"color:{accent_color};")
         vbox.addWidget(value_label)
 
         text_label = QLabel(label)
         text_label.setObjectName("kpiLabel")
-        text_label.setStyleSheet(f"font-size: {int(12*s)}px; color: #7f8c8d;")
+        text_label.setProperty("muted", True)
         vbox.addWidget(text_label)
 
         # 存储引用以便更新

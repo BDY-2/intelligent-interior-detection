@@ -4,16 +4,20 @@ import os
 import json
 
 from PyQt5.QtWidgets import (
-    QWidget, QVBoxLayout, QHBoxLayout, QLabel, QPushButton,
-    QComboBox, QDateEdit, QLineEdit, QTableWidget, QTableWidgetItem,
-    QHeaderView, QFileDialog, QMessageBox, QMenu, QAbstractItemView,
+    QWidget, QVBoxLayout, QHBoxLayout, QLabel,
+    QComboBox, QDateEdit, QLineEdit, QTableWidgetItem,
+    QHeaderView, QFileDialog, QMessageBox, QMenu, QFrame, QStackedWidget,
 )
 from PyQt5.QtCore import Qt, QDate, pyqtSignal
 
 from services.record_service import RecordService
 from services.audit_service import AuditService
 from ui.edit_record_dialog import EditRecordDialog
-from ui.styles import get_scale
+from ui_system.page_header import PageHeader
+from ui_system.tokens import SPACING
+from ui_system.widgets.buttons import GhostButton, PrimaryButton, SecondaryButton
+from ui_system.widgets.data_table import DataTable
+from ui_system.widgets.empty_state import EmptyState
 
 
 class DataManagementTab(QWidget):
@@ -44,67 +48,71 @@ class DataManagementTab(QWidget):
 
     def _init_ui(self):
         layout = QVBoxLayout(self)
-        layout.setSpacing(10)
+        layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        layout.setSpacing(SPACING.md)
 
-        # ── 筛选栏 ──
-        filter_layout = QHBoxLayout()
-        filter_layout.setSpacing(8)
+        header = PageHeader("数据管理", "查询、复核与导出检测记录")
+        self.export_button = GhostButton("导出 CSV")
+        self.export_button.clicked.connect(self._export_csv)
+        self.btn_export = self.export_button
+        header.actions.addWidget(self.export_button)
+        layout.addWidget(header)
 
-        filter_layout.addWidget(QLabel("日期范围："))
+        self.filter_panel = QFrame()
+        self.filter_panel.setObjectName("RecordFilterPanel")
+        self.filter_panel.setProperty("panel", True)
+        filter_layout = QVBoxLayout(self.filter_panel)
+        filter_layout.setContentsMargins(
+            SPACING.lg, SPACING.md, SPACING.lg, SPACING.md
+        )
+        filter_layout.setSpacing(SPACING.sm)
+
+        primary_filters = QHBoxLayout()
+        primary_filters.setSpacing(SPACING.sm)
+        primary_filters.addWidget(QLabel("车型"))
+        self.combo_vehicle_filter = QComboBox()
+        self.combo_vehicle_filter.addItem("全部车型", "")
+        primary_filters.addWidget(self.combo_vehicle_filter)
+        primary_filters.addWidget(QLabel("结果"))
+        self.combo_result_filter = QComboBox()
+        self.combo_result_filter.addItem("全部结果", -1)
+        self.combo_result_filter.addItem("合格", 1)
+        self.combo_result_filter.addItem("不合格", 0)
+        primary_filters.addWidget(self.combo_result_filter)
+        primary_filters.addWidget(QLabel("关键词"))
+        self.input_search = QLineEdit()
+        self.input_search.setPlaceholderText("图片、结果或备注")
+        self.input_search.setMinimumWidth(220)
+        self.input_search.returnPressed.connect(self._do_search)
+        primary_filters.addWidget(self.input_search, 1)
+        filter_layout.addLayout(primary_filters)
+
+        secondary_filters = QHBoxLayout()
+        secondary_filters.setSpacing(SPACING.sm)
+        secondary_filters.addWidget(QLabel("日期范围"))
         self.date_start = QDateEdit()
         self.date_start.setCalendarPopup(True)
         self.date_start.setDate(QDate.currentDate().addMonths(-1))
         self.date_start.setDisplayFormat("yyyy-MM-dd")
-        filter_layout.addWidget(self.date_start)
-
-        filter_layout.addWidget(QLabel("至"))
+        secondary_filters.addWidget(self.date_start)
+        secondary_filters.addWidget(QLabel("至"))
         self.date_end = QDateEdit()
         self.date_end.setCalendarPopup(True)
         self.date_end.setDate(QDate.currentDate())
         self.date_end.setDisplayFormat("yyyy-MM-dd")
-        filter_layout.addWidget(self.date_end)
+        secondary_filters.addWidget(self.date_end)
+        secondary_filters.addStretch()
+        self.clear_button = SecondaryButton("清除筛选")
+        self.clear_button.clicked.connect(self._clear_filters)
+        secondary_filters.addWidget(self.clear_button)
+        self.query_button = PrimaryButton("查询")
+        self.query_button.clicked.connect(self._do_search)
+        secondary_filters.addWidget(self.query_button)
+        filter_layout.addLayout(secondary_filters)
+        layout.addWidget(self.filter_panel)
 
-        filter_layout.addWidget(QLabel("车型："))
-        self.combo_vehicle_filter = QComboBox()
-        self.combo_vehicle_filter.addItem("全部", "")
-        filter_layout.addWidget(self.combo_vehicle_filter)
-
-        filter_layout.addWidget(QLabel("结果："))
-        self.combo_result_filter = QComboBox()
-        self.combo_result_filter.addItem("全部", -1)
-        self.combo_result_filter.addItem("合格", 1)
-        self.combo_result_filter.addItem("不合格", 0)
-        filter_layout.addWidget(self.combo_result_filter)
-
-        filter_layout.addWidget(QLabel("搜索："))
-        self.input_search = QLineEdit()
-        self.input_search.setPlaceholderText("图片/结果/备注")
-        self.input_search.setMaximumWidth(150)
-        self.input_search.returnPressed.connect(self._do_search)
-        filter_layout.addWidget(self.input_search)
-
-        btn_search = QPushButton("查询")
-        btn_search.clicked.connect(self._do_search)
-        filter_layout.addWidget(btn_search)
-
-        btn_clear = QPushButton("清空")
-        btn_clear.setStyleSheet(
-            "QPushButton { background-color: #bdc3c7; color: #2c3e50; }"
-            "QPushButton:hover { background-color: #95a5a6; }"
-        )
-        btn_clear.clicked.connect(self._clear_filters)
-        filter_layout.addWidget(btn_clear)
-
-        filter_layout.addStretch()
-
-        self.btn_export = QPushButton("导出 CSV")
-        self.btn_export.clicked.connect(self._export_csv)
-        filter_layout.addWidget(self.btn_export)
-
-        layout.addLayout(filter_layout)
-
-        # ── 表格 ──
-        self.table = QTableWidget()
+        self.table = DataTable()
+        self.table.setAccessibleName("检测记录")
         self.table.setColumnCount(12)
         self.table.setHorizontalHeaderLabels([
             "ID", "批次号", "车型", "加工内容", "工位", "检测结果",
@@ -115,39 +123,36 @@ class DataManagementTab(QWidget):
         header.setDefaultAlignment(Qt.AlignLeft | Qt.AlignVCenter)
         # 让备注列拉伸填满剩余空间
         header.setSectionResizeMode(9, QHeaderView.Stretch)
-        self.table.setSelectionBehavior(QAbstractItemView.SelectRows)
-        self.table.setEditTriggers(QAbstractItemView.NoEditTriggers)
-        self.table.setAlternatingRowColors(True)
         self.table.setContextMenuPolicy(Qt.CustomContextMenu)
         self.table.customContextMenuRequested.connect(self._context_menu)
         self.table.doubleClicked.connect(self._edit_record)
-        self.table.verticalHeader().setVisible(False)
-        layout.addWidget(self.table, 1)
+        self.table_stack = QStackedWidget()
+        self.table_stack.addWidget(self.table)
+        self.empty_state = EmptyState(
+            "暂无检测记录",
+            "完成一次检测或调整筛选条件后，记录将显示在这里",
+            "清除筛选",
+        )
+        self.empty_state.action.clicked.connect(self._clear_filters)
+        self.table_stack.addWidget(self.empty_state)
+        layout.addWidget(self.table_stack, 1)
 
         # ── 底部翻页 ──
         bottom = QHBoxLayout()
         self.label_count = QLabel("共 0 条记录")
-        self.label_count.setStyleSheet("color: #7f8c8d;")
+        self.label_count.setProperty("muted", True)
         bottom.addWidget(self.label_count)
         bottom.addStretch()
 
-        self.btn_prev = QPushButton("上一页")
-        self.btn_prev.setStyleSheet(
-            "QPushButton { background-color: #f0f0f0; color: #2c3e50; }"
-            "QPushButton:hover { background-color: #e0e0e0; }"
-        )
+        self.btn_prev = SecondaryButton("上一页")
         self.btn_prev.clicked.connect(self._prev_page)
         bottom.addWidget(self.btn_prev)
 
         self.label_page = QLabel("第 1 页")
-        self.label_page.setStyleSheet("color: #7f8c8d;")
+        self.label_page.setProperty("muted", True)
         bottom.addWidget(self.label_page)
 
-        self.btn_next = QPushButton("下一页")
-        self.btn_next.setStyleSheet(
-            "QPushButton { background-color: #f0f0f0; color: #2c3e50; }"
-            "QPushButton:hover { background-color: #e0e0e0; }"
-        )
+        self.btn_next = SecondaryButton("下一页")
         self.btn_next.clicked.connect(self._next_page)
         bottom.addWidget(self.btn_next)
 
@@ -201,9 +206,12 @@ class DataManagementTab(QWidget):
         filters["offset"] = self.current_page * self.PAGE_SIZE
         records = self.record_svc.query(**filters)
 
+        self.table.setSortingEnabled(False)
         self.table.setRowCount(len(records))
         for i, r in enumerate(records):
             self._set_row(i, r)
+        self.table.setSortingEnabled(True)
+        self.table_stack.setCurrentWidget(self.table if records else self.empty_state)
 
         # 自适应列宽（字体缩放后也能正确撑开）
         self.table.resizeColumnsToContents()
