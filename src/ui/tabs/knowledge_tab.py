@@ -8,9 +8,14 @@ from PyQt5.QtWidgets import (
     QListWidget, QListWidgetItem, QLineEdit, QDoubleSpinBox,
     QFormLayout, QGroupBox, QFileDialog, QMessageBox, QSplitter,
     QComboBox, QTextEdit, QTableWidget, QTableWidgetItem,
-    QStackedWidget, QHeaderView, QAbstractItemView,
+    QStackedWidget, QHeaderView, QAbstractItemView, QFrame,
 )
 from PyQt5.QtCore import Qt
+
+from ui_system.page_header import PageHeader
+from ui_system.tokens import SPACING
+from ui_system.widgets.buttons import DangerButton, GhostButton, PrimaryButton, SecondaryButton
+from ui_system.widgets.empty_state import EmptyState
 
 log = logging.getLogger("knowledge_tab")
 
@@ -47,30 +52,43 @@ class KnowledgeTab(QWidget):
     # ═══════════════════════════════════════════════════════════
 
     def _init_ui(self):
-        splitter = QSplitter(Qt.Horizontal)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        layout.setSpacing(SPACING.md)
+        layout.addWidget(
+            PageHeader("知识库", "管理质量标准、BOM 与可检索的现场文档")
+        )
 
-        # ── 左侧：文件列表 ──
-        left = QWidget()
+        self.content_splitter = QSplitter(Qt.Horizontal)
+        self.content_splitter.setChildrenCollapsible(False)
+
+        left = QFrame()
+        left.setObjectName("KnowledgeSourcesPanel")
+        left.setProperty("panel", True)
         left_layout = QVBoxLayout(left)
-        left_layout.setContentsMargins(0, 0, 0, 0)
+        left_layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        left_layout.setSpacing(SPACING.sm)
 
-        left_layout.addWidget(QLabel("知识库文件"))
+        left_layout.addWidget(QLabel("知识来源"))
         self.file_list = QListWidget()
+        self.file_list.setAccessibleName("知识来源")
+        self.source_list = self.file_list
         self.file_list.currentRowChanged.connect(self._on_file_selected)
         left_layout.addWidget(self.file_list, 1)
 
         btn_row = QHBoxLayout()
-        self.btn_new = QPushButton("新增标准")
+        btn_row.setSpacing(SPACING.xs)
+        self.btn_new = SecondaryButton("新增标准")
         self.btn_new.setToolTip("新建车型质检标准 JSON")
         self.btn_new.clicked.connect(self._new_json)
         btn_row.addWidget(self.btn_new)
 
-        self.btn_import = QPushButton("导入文档")
+        self.btn_import = PrimaryButton("导入文档")
         self.btn_import.setToolTip("导入 JSON / Excel / CSV 到知识库")
         self.btn_import.clicked.connect(self._import_file)
         btn_row.addWidget(self.btn_import)
 
-        self.btn_delete = QPushButton("删除")
+        self.btn_delete = DangerButton("删除")
         self.btn_delete.setToolTip("从知识库中移除此文件")
         self.btn_delete.clicked.connect(self._delete_current)
         btn_row.addWidget(self.btn_delete)
@@ -80,22 +98,22 @@ class KnowledgeTab(QWidget):
         path_row = QHBoxLayout()
         path_label = QLabel("知识库目录：knowledge")
         path_label.setToolTip(KNOWLEDGE_DIR)
-        path_label.setStyleSheet("color: #888; font-size: 10px;")
+        path_label.setProperty("muted", True)
         path_label.setWordWrap(True)
         path_row.addWidget(path_label, 1)
-        btn_open = QPushButton("打开")
-        btn_open.setFixedWidth(40)
+        btn_open = GhostButton("打开")
         btn_open.setToolTip("在资源管理器中打开知识库目录")
         btn_open.clicked.connect(lambda: os.startfile(KNOWLEDGE_DIR))
         path_row.addWidget(btn_open)
         left_layout.addLayout(path_row)
 
-        splitter.addWidget(left)
+        self.content_splitter.addWidget(left)
 
-        # ── 右侧：Stacked 面板 ──
-        right = QWidget()
-        right_layout = QVBoxLayout(right)
-        right_layout.setContentsMargins(8, 0, 0, 0)
+        self.detail_panel = QFrame()
+        self.detail_panel.setObjectName("KnowledgeDetailPanel")
+        self.detail_panel.setProperty("panel", True)
+        right_layout = QVBoxLayout(self.detail_panel)
+        right_layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.lg)
 
         self.stack = QStackedWidget()
 
@@ -108,19 +126,29 @@ class KnowledgeTab(QWidget):
         self.stack.addWidget(self.page_table)
 
         # 页面 2: 空占位
-        self.page_empty = QLabel("← 从左侧列表选择文件查看")
-        self.page_empty.setAlignment(Qt.AlignCenter)
-        self.page_empty.setStyleSheet("color: #999; font-size: 16px;")
+        self.page_empty = EmptyState(
+            "选择知识来源",
+            "从左侧选择文件后，这里将显示标准参数或表格预览",
+            "",
+        )
         self.stack.addWidget(self.page_empty)
 
-        self.stack.setCurrentIndex(2)  # 默认空
+        self.stack.setCurrentIndex(2)
 
         right_layout.addWidget(self.stack)
-        splitter.addWidget(right)
-        splitter.setSizes([220, 500])
+        self.content_splitter.addWidget(self.detail_panel)
+        self.content_splitter.setStretchFactor(0, 30)
+        self.content_splitter.setStretchFactor(1, 70)
+        self.content_splitter.setSizes([300, 700])
+        layout.addWidget(self.content_splitter, 1)
 
-        layout = QVBoxLayout(self)
-        layout.addWidget(splitter)
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if not hasattr(self, "content_splitter"):
+            return
+        total = max(1, self.content_splitter.width() - self.content_splitter.handleWidth())
+        source_width = round(total * 0.30)
+        self.content_splitter.setSizes([source_width, total - source_width])
 
     def _build_json_editor(self) -> QWidget:
         """JSON 标准编辑面板"""

@@ -1,6 +1,19 @@
 import json
 
-from PyQt5.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit, QSplitter, QVBoxLayout, QWidget
+from PyQt5.QtWidgets import (
+    QComboBox,
+    QDialog,
+    QDialogButtonBox,
+    QFormLayout,
+    QFrame,
+    QHBoxLayout,
+    QLabel,
+    QLineEdit,
+    QPlainTextEdit,
+    QSplitter,
+    QVBoxLayout,
+    QWidget,
+)
 from PyQt5.QtCore import Qt
 
 from security.secret_store import SecretStore
@@ -8,7 +21,8 @@ from services.agent_service import AgentOrchestrator
 from tasks.managed_task import ManagedTask
 from ui_system.feedback import FeedbackLevel, InlineFeedback
 from ui_system.page_header import PageHeader
-from ui_system.widgets.buttons import PrimaryButton, SecondaryButton
+from ui_system.tokens import SPACING, TYPOGRAPHY
+from ui_system.widgets.buttons import GhostButton, PrimaryButton, SecondaryButton
 
 
 class AIAnalysisWorkspace(QWidget):
@@ -19,14 +33,129 @@ class AIAnalysisWorkspace(QWidget):
         self._build(); self.task.succeeded.connect(self._done); self.task.failed.connect(self._failed); self.task.finished.connect(self._finished)
 
     def _build(self):
-        root = QVBoxLayout(self); root.setContentsMargins(16, 14, 16, 14); root.setSpacing(10); root.addWidget(PageHeader("质量分析工作台", "基于检测数据、质量标准和工具结果形成可追溯结论"))
-        controls = QHBoxLayout(); controls.addWidget(QLabel("分析角色")); self.agent = QComboBox()
-        for item in self.orchestrator.get_agent_list(): self.agent.addItem(item["display"], item["name"])
-        controls.addWidget(self.agent); controls.addStretch(); self.settings_button = SecondaryButton("API 设置"); self.settings_button.clicked.connect(self._open_key_settings); controls.addWidget(self.settings_button); self.run_button = PrimaryButton("开始分析"); self.run_button.clicked.connect(self.submit); controls.addWidget(self.run_button); self.cancel_button = SecondaryButton("取消"); self.cancel_button.clicked.connect(self.task.cancel); self.cancel_button.setEnabled(False); controls.addWidget(self.cancel_button); root.addLayout(controls)
-        self.question = QPlainTextEdit(); self.question.setPlaceholderText("输入需要回答的质量问题，例如：分析本周双装饰线 NG 的主要工位和趋势"); self.question.setMaximumHeight(90); root.addWidget(self.question)
-        self.feedback = InlineFeedback(); root.addWidget(self.feedback)
-        splitter = QSplitter(Qt.Horizontal); evidence_box = QWidget(); evidence_layout = QVBoxLayout(evidence_box); evidence_layout.setContentsMargins(0,0,0,0); evidence_layout.addWidget(QLabel("数据与知识证据")); self.evidence = QPlainTextEdit(); self.evidence.setReadOnly(True); evidence_layout.addWidget(self.evidence); splitter.addWidget(evidence_box)
-        result_box = QWidget(); result_layout = QVBoxLayout(result_box); result_layout.setContentsMargins(0,0,0,0); result_layout.addWidget(QLabel("分析结论")); self.conclusion = QPlainTextEdit(); self.conclusion.setReadOnly(True); result_layout.addWidget(self.conclusion); result_layout.addWidget(QLabel("工具执行记录")); self.tools = QPlainTextEdit(); self.tools.setReadOnly(True); self.tools.setMaximumHeight(150); result_layout.addWidget(self.tools); splitter.addWidget(result_box); splitter.setSizes([420, 760]); root.addWidget(splitter, 1)
+        root = QVBoxLayout(self)
+        root.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        root.setSpacing(SPACING.md)
+        root.addWidget(
+            PageHeader(
+                "质量分析工作台",
+                "基于检测数据、质量标准和工具结果形成可追溯结论",
+            )
+        )
+        root.addWidget(self._build_question_panel())
+        self.feedback = InlineFeedback()
+        root.addWidget(self.feedback)
+        root.addWidget(self._build_analysis_content(), 1)
+
+    def _build_question_panel(self) -> QFrame:
+        panel = QFrame()
+        panel.setObjectName("AnalysisQuestionPanel")
+        panel.setProperty("panel", True)
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.md)
+        layout.setSpacing(SPACING.sm)
+
+        controls = QHBoxLayout()
+        controls.setSpacing(SPACING.sm)
+        controls.addWidget(QLabel("分析角色"))
+        self.agent = QComboBox()
+        for item in self.orchestrator.get_agent_list():
+            self.agent.addItem(item["display"], item["name"])
+        controls.addWidget(self.agent)
+        controls.addStretch()
+        self.settings_button = GhostButton("API 设置")
+        self.settings_button.clicked.connect(self._open_key_settings)
+        controls.addWidget(self.settings_button)
+        self.cancel_button = SecondaryButton("取消")
+        self.cancel_button.clicked.connect(self.task.cancel)
+        self.cancel_button.setEnabled(False)
+        controls.addWidget(self.cancel_button)
+        self.run_button = PrimaryButton("开始分析")
+        self.run_button.clicked.connect(self.submit)
+        controls.addWidget(self.run_button)
+        layout.addLayout(controls)
+
+        self.question = QPlainTextEdit()
+        self.question.setAccessibleName("质量分析问题")
+        self.question.setPlaceholderText(
+            "输入质量问题，例如：分析本周双装饰线 NG 的主要工位与变化趋势"
+        )
+        self.question.setMaximumHeight(96)
+        layout.addWidget(self.question)
+        return panel
+
+    def _build_analysis_content(self) -> QSplitter:
+        splitter = QSplitter(Qt.Horizontal)
+        splitter.setChildrenCollapsible(False)
+
+        self.evidence = QPlainTextEdit()
+        self.evidence.setReadOnly(True)
+        self.evidence.setPlaceholderText("运行分析后，数据与知识依据将显示在这里")
+        self.evidence_panel = self._make_text_panel(
+            "数据与知识证据",
+            "展示用于支撑结论的查询结果与知识来源",
+            "EvidencePanel",
+            self.evidence,
+        )
+        splitter.addWidget(self.evidence_panel)
+
+        result_column = QWidget()
+        result_layout = QVBoxLayout(result_column)
+        result_layout.setContentsMargins(0, 0, 0, 0)
+        result_layout.setSpacing(SPACING.md)
+        self.conclusion = QPlainTextEdit()
+        self.conclusion.setReadOnly(True)
+        self.conclusion.setPlaceholderText("分析完成后，结论与现场建议将显示在这里")
+        self.conclusion_panel = self._make_text_panel(
+            "分析结论",
+            "结论需结合现场复核，不替代质量责任人的最终判断",
+            "ConclusionPanel",
+            self.conclusion,
+        )
+        result_layout.addWidget(self.conclusion_panel, 1)
+
+        self.tools = QPlainTextEdit()
+        self.tools.setReadOnly(True)
+        self.tools.setMaximumHeight(140)
+        self.tools.setPlaceholderText("本次尚未调用工具")
+        self.tool_panel = self._make_text_panel(
+            "工具执行记录",
+            "记录数据查询、知识检索和外部工具返回",
+            "ToolRecordPanel",
+            self.tools,
+        )
+        result_layout.addWidget(self.tool_panel)
+        splitter.addWidget(result_column)
+        splitter.setStretchFactor(0, 40)
+        splitter.setStretchFactor(1, 60)
+        splitter.setSizes([420, 760])
+        return splitter
+
+    @staticmethod
+    def _make_text_panel(
+        title: str,
+        description: str,
+        object_name: str,
+        editor: QPlainTextEdit,
+    ) -> QFrame:
+        panel = QFrame()
+        panel.setObjectName(object_name)
+        panel.setProperty("panel", True)
+        layout = QVBoxLayout(panel)
+        layout.setContentsMargins(SPACING.lg, SPACING.md, SPACING.lg, SPACING.lg)
+        layout.setSpacing(SPACING.xs)
+        title_label = QLabel(title)
+        title_font = title_label.font()
+        title_font.setPointSize(TYPOGRAPHY.section)
+        title_font.setWeight(600)
+        title_label.setFont(title_font)
+        layout.addWidget(title_label)
+        detail = QLabel(description)
+        detail.setProperty("muted", True)
+        detail.setWordWrap(True)
+        layout.addWidget(detail)
+        layout.addWidget(editor, 1)
+        return panel
 
     def submit(self):
         question = self.question.toPlainText().strip()
